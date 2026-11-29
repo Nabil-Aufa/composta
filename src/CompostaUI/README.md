@@ -142,7 +142,7 @@ langsung masuk. Daftar pengguna tidak pernah ditampilkan karena database dipakai
 Validasi di aplikasi memakai `UserValidator.Validate` dan `UserValidator.ValidatePassword`. Pemeriksaan password
 dilakukan di database oleh `st_login`, yang membandingkan hash bcrypt (`pgcrypto`) lalu mengembalikan token sesi acak.
 Email tidak terdaftar dan password salah menghasilkan pesan yang sama, "Email atau password salah.". Setelah 5 kali
-salah, akun dikunci 15 menit. Email yang sudah terdaftar ditolak saat pendaftaran.
+salah, akun dikunci 15 menit, kecuali akun demo (`users.is_demo`) yang password-nya dipublikasikan di README. Email yang sudah terdaftar ditolak saat pendaftaran.
 
 Token disimpan di `DatabaseSession.Token` dan dikirim lewat `set_config('composta.session', ...)` setiap kali
 repository membuka koneksi. Semua fungsi `st_*` menentukan pemilik data dari token tersebut melalui

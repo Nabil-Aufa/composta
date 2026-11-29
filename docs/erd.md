@@ -78,6 +78,7 @@ disimpan.
 | `password_hash` | VARCHAR(200) | | Hash bcrypt (60 karakter) dari `pgcrypto`; diberi ruang jika algoritma diganti. Tidak pernah dikirim ke aplikasi. |
 | `failed_logins` | INTEGER | | Jumlah percobaan password salah berturut-turut; akun dikunci pada percobaan ke-5. |
 | `locked_until` | TIMESTAMP | | Akhir masa kunci akun (15 menit); `NULL` bila tidak dikunci. |
+| `is_demo` | BOOLEAN | | Penanda akun demo yang password-nya dipublikasikan; akun ini tidak pernah dikunci agar demo dan penilaian tidak terganggu. |
 | `joined_at` | TIMESTAMP | | Waktu pendaftaran pengguna. |
 
 ### `sessions`

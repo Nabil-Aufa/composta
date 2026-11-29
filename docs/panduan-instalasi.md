@@ -30,6 +30,8 @@ keduanya di folder yang sama dengan aplikasi.
 
 Akun baru bisa dibuat lewat **Daftar akun baru** (nama, email, password minimal 8 karakter). Password disimpan dalam
 bentuk hash bcrypt, tidak pernah disimpan sebagai teks biasa. Setelah 5 kali salah password, akun dikunci 15 menit.
+Akun demo di atas dikecualikan dari penguncian karena password-nya memang dipublikasikan, sehingga demo tidak bisa
+diganggu dengan sengaja salah password.
 
 ## 4. Cuaca aktual
 Paket dari tim sudah berisi API key OpenWeatherMap di file `composta-weather.txt`, jadi cuaca aktual langsung
