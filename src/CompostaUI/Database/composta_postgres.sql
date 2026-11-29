@@ -81,6 +81,8 @@ CREATE TABLE compost_recommendations (
 CREATE OR REPLACE FUNCTION st_select_user_by_id(_id VARCHAR)
     RETURNS TABLE (id VARCHAR, name VARCHAR, email VARCHAR, joined_at TIMESTAMP)
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     RETURN QUERY
@@ -93,6 +95,8 @@ $$;
 CREATE OR REPLACE FUNCTION st_select_user_by_email(_email VARCHAR)
     RETURNS TABLE (id VARCHAR, name VARCHAR, email VARCHAR, joined_at TIMESTAMP)
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     RETURN QUERY
@@ -105,6 +109,8 @@ $$;
 CREATE OR REPLACE FUNCTION st_select_password_hash(_email VARCHAR)
     RETURNS VARCHAR
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 DECLARE
     _hash VARCHAR;
@@ -120,6 +126,8 @@ CREATE OR REPLACE FUNCTION st_insert_user(_id VARCHAR, _name VARCHAR, _email VAR
                                           _joined_at TIMESTAMP)
     RETURNS INTEGER
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     INSERT INTO users (id, name, email, password_hash, joined_at)
@@ -131,6 +139,8 @@ $$;
 CREATE OR REPLACE FUNCTION st_select_categories()
     RETURNS TABLE (id VARCHAR, name VARCHAR, co2e_factor_per_kg NUMERIC, is_compostable BOOLEAN)
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     RETURN QUERY
@@ -144,6 +154,8 @@ CREATE OR REPLACE FUNCTION st_select_batches(_user_id VARCHAR DEFAULT NULL)
     RETURNS TABLE (id VARCHAR, user_id VARCHAR, start_date TIMESTAMP, status VARCHAR,
                     brown_green_ratio NUMERIC, estimated_maturity_date TIMESTAMP)
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     RETURN QUERY
@@ -160,6 +172,8 @@ CREATE OR REPLACE FUNCTION st_select_waste_items(_batch_id VARCHAR)
                     category_id VARCHAR, category_name VARCHAR, co2e_factor_per_kg NUMERIC,
                     is_compostable BOOLEAN)
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     RETURN QUERY
@@ -176,6 +190,8 @@ $$;
 CREATE OR REPLACE FUNCTION st_select_co2e_timeline(_user_id VARCHAR)
     RETURNS TABLE (tanggal DATE, co2e_harian NUMERIC, co2e_akumulatif NUMERIC)
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     RETURN QUERY
@@ -207,6 +223,8 @@ $$;
 CREATE OR REPLACE FUNCTION st_select_schedules(_batch_id VARCHAR)
     RETURNS TABLE (id VARCHAR, task_type VARCHAR, due_date TIMESTAMP, is_completed BOOLEAN)
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     RETURN QUERY
@@ -222,6 +240,8 @@ CREATE OR REPLACE FUNCTION st_insert_schedule(_id VARCHAR, _batch_id VARCHAR, _t
                                               _user_id VARCHAR DEFAULT NULL)
     RETURNS INTEGER
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     IF _user_id IS NOT NULL AND NOT EXISTS (
@@ -239,6 +259,8 @@ $$;
 CREATE OR REPLACE FUNCTION st_complete_schedule(_id VARCHAR, _user_id VARCHAR DEFAULT NULL)
     RETURNS INTEGER
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     UPDATE maintenance_schedules s
@@ -258,6 +280,8 @@ $$;
 CREATE OR REPLACE FUNCTION st_delete_schedule(_id VARCHAR, _user_id VARCHAR DEFAULT NULL)
     RETURNS INTEGER
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     DELETE FROM maintenance_schedules s
@@ -276,6 +300,8 @@ $$;
 CREATE OR REPLACE FUNCTION st_select_schedules_by_batch(_batch_id VARCHAR)
     RETURNS TABLE (id VARCHAR, batch_id VARCHAR, task_type VARCHAR, due_date TIMESTAMP, is_completed BOOLEAN)
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     RETURN QUERY
@@ -291,6 +317,8 @@ CREATE OR REPLACE FUNCTION st_insert_recommendation(_id VARCHAR, _batch_id VARCH
                                                     _user_id VARCHAR DEFAULT NULL)
     RETURNS INTEGER
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     IF _user_id IS NOT NULL AND NOT EXISTS (
@@ -308,6 +336,8 @@ $$;
 CREATE OR REPLACE FUNCTION st_select_recommendations_by_batch(_batch_id VARCHAR)
     RETURNS TABLE (id VARCHAR, batch_id VARCHAR, message VARCHAR, priority VARCHAR, created_at TIMESTAMP)
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     RETURN QUERY
@@ -323,6 +353,8 @@ CREATE OR REPLACE FUNCTION st_insert_batch(_id VARCHAR, _user_id VARCHAR, _start
                                            _estimated_maturity_date TIMESTAMP)
     RETURNS INTEGER
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     INSERT INTO compost_batches (id, user_id, start_date, status, brown_green_ratio, estimated_maturity_date)
@@ -337,6 +369,8 @@ CREATE OR REPLACE FUNCTION st_insert_waste_item(_id VARCHAR, _batch_id VARCHAR, 
                                                 _moisture_content NUMERIC, _reason VARCHAR)
     RETURNS INTEGER
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     INSERT INTO waste_items (id, batch_id, category_id, item_type, name, weight, date_added,
@@ -351,6 +385,8 @@ CREATE OR REPLACE FUNCTION st_update_batch(_id VARCHAR, _user_id VARCHAR, _statu
                                            _brown_green_ratio NUMERIC, _estimated_maturity_date TIMESTAMP)
     RETURNS INTEGER
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     UPDATE compost_batches
@@ -376,6 +412,8 @@ $$;
 CREATE OR REPLACE FUNCTION st_delete_batch(_id VARCHAR, _user_id VARCHAR)
     RETURNS INTEGER
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     DELETE FROM compost_batches WHERE id = _id AND user_id = _user_id;
@@ -391,6 +429,8 @@ $$;
 CREATE OR REPLACE FUNCTION st_select_badges_by_user(_user_id VARCHAR)
     RETURNS TABLE (id VARCHAR, name VARCHAR, criteria VARCHAR, icon_path VARCHAR, earned_at TIMESTAMP)
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     RETURN QUERY
@@ -404,6 +444,8 @@ $$;
 CREATE OR REPLACE FUNCTION st_insert_user_badge(_user_id VARCHAR, _badge_id VARCHAR, _earned_at TIMESTAMP)
     RETURNS INTEGER
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
 AS $$
 BEGIN
     INSERT INTO user_badges (user_id, badge_id, earned_at)
@@ -507,3 +549,19 @@ ALTER TABLE waste_categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE waste_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE maintenance_schedules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE compost_recommendations ENABLE ROW LEVEL SECURITY;
+
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+        EXECUTE 'REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM anon, authenticated';
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'composta_app') THEN
+        EXECUTE 'REVOKE ALL ON ALL TABLES IN SCHEMA public FROM composta_app';
+        EXECUTE 'GRANT USAGE ON SCHEMA public TO composta_app';
+        EXECUTE 'GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO composta_app';
+    END IF;
+END;
+$$;
