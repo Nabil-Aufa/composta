@@ -45,7 +45,7 @@ namespace Composta.UITests
         {
             RequireDatabase();
 
-            Exception ex = Capture(() => new UserRepository(WithDatabase("composta_tidak_ada")).GetAll());
+            Exception ex = Capture(() => new UserRepository(WithDatabase("composta_tidak_ada")).GetByEmail("x@x.id"));
             string message = DatabaseErrorMessage.From(ex, "composta_tidak_ada@localhost");
 
             Assert.StartsWith("Database composta_tidak_ada@localhost belum dibuat.", message);
@@ -57,7 +57,7 @@ namespace Composta.UITests
             RequireDatabase();
 
             Exception ex = Capture(() => new UserRepository(Db.Connstring)
-                .Add(new Composta.Models.User("Nabil Lain", "nabil@composta.id")));
+                .Add(new Composta.Models.User("Nabil Lain", "nabil@composta.id"), "hash"));
             string message = DatabaseErrorMessage.From(ex, "composta_test@localhost");
 
             Assert.Equal(UniqueViolationState, Assert.IsType<PostgresException>(ex).SqlState);
@@ -101,7 +101,7 @@ namespace Composta.UITests
             RequireDatabase();
 
             Exception ex = Capture(() => new UserRepository(Db.Connstring)
-                .Add(new Composta.Models.User(new string('a', 101), "panjang@composta.id")));
+                .Add(new Composta.Models.User(new string('a', 101), "panjang@composta.id"), "hash"));
 
             Assert.Equal("Teks yang dimasukkan terlalu panjang untuk disimpan.",
                 DatabaseErrorMessage.From(ex, "composta_test@localhost"));
@@ -146,7 +146,7 @@ namespace Composta.UITests
         {
             string connstring = "Host=127.0.0.1;Port=1;Username=x;Password=x;Database=x;Timeout=2";
 
-            Exception ex = Capture(() => new UserRepository(connstring).GetAll());
+            Exception ex = Capture(() => new UserRepository(connstring).GetByEmail("x@x.id"));
             string message = DatabaseErrorMessage.From(ex, "x@127.0.0.1:1");
 
             Assert.StartsWith("Tidak dapat terhubung ke server PostgreSQL", message);

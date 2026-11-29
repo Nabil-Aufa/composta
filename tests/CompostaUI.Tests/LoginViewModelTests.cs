@@ -7,45 +7,77 @@ namespace Composta.UITests
     public class LoginViewModelTests
     {
         [Fact]
-        public async Task Load_ListsProfilesWithoutAutomaticallyLoggingIn()
+        public async Task Login_WithCredentials_NormalizesEmailAndNavigates()
         {
             FakeSession session = new FakeSession();
-            session.Users.Add(new User("Nayla", "nayla@example.com"));
             LoginViewModel vm = new LoginViewModel(session);
+            vm.Email = "  NABIL@Composta.ID ";
+            vm.Password = "composta123";
+            bool navigated = false;
+            vm.LoginSucceeded += () => navigated = true;
 
-            await vm.LoadUsersCommand.ExecuteAsync(null);
+            await vm.LoginCommand.ExecuteAsync(null);
 
-            Assert.Single(vm.Users);
-            Assert.Null(vm.SelectedUser);
-            Assert.False(vm.LoginCommand.CanExecute(null));
-            Assert.Equal(0, session.LoginCalls);
-            Assert.False(vm.IsBusy);
-        }
-
-        [Fact]
-        public async Task EmptyDatabase_ShowsCreateProfileAndAllowsRegistration()
-        {
-            LoginViewModel vm = new LoginViewModel(new FakeSession());
-            await vm.LoadUsersCommand.ExecuteAsync(null);
-
-            Assert.True(vm.HasNoUsers);
-            Assert.Equal(1, vm.SelectedTabIndex);
-            Assert.True(vm.RegisterCommand.CanExecute(null));
+            Assert.True(navigated);
+            Assert.Equal("nabil@composta.id", session.LoggedInEmail);
+            Assert.Equal("composta123", session.LastPassword);
+            Assert.Empty(vm.Password);
+            Assert.False(vm.HasError);
         }
 
         [Theory]
-        [InlineData("", "a@example.com", "Nama wajib")]
-        [InlineData("   ", "a@example.com", "Nama wajib")]
-        [InlineData("Nayla", "", "Email wajib")]
-        [InlineData("Nayla", "  ", "Email wajib")]
-        [InlineData("Nayla", "invalid", "Format email")]
-        public async Task InvalidRegistration_ShowsErrorWithoutWriting(string name, string email, string expected)
+        [InlineData("", "composta123")]
+        [InlineData("nabil@composta.id", "")]
+        [InlineData("   ", "")]
+        public async Task Login_EmptyField_ShowsErrorWithoutCallingDatabase(string email, string password)
         {
             FakeSession session = new FakeSession();
             LoginViewModel vm = new LoginViewModel(session);
-            await vm.LoadUsersCommand.ExecuteAsync(null);
+            vm.Email = email;
+            vm.Password = password;
+
+            await vm.LoginCommand.ExecuteAsync(null);
+
+            Assert.Contains("wajib diisi", vm.ErrorMessage);
+            Assert.Equal(0, session.LoginCalls);
+        }
+
+        [Fact]
+        public async Task Login_WrongPassword_ShowsCredentialErrorAndStays()
+        {
+            FakeSession session = new FakeSession
+            {
+                LoginFailure = new UnauthorizedAccessException(AppData.InvalidCredentialsMessage)
+            };
+            LoginViewModel vm = new LoginViewModel(session);
+            vm.Email = "nabil@composta.id";
+            vm.Password = "salah123";
+            bool navigated = false;
+            vm.LoginSucceeded += () => navigated = true;
+
+            await vm.LoginCommand.ExecuteAsync(null);
+
+            Assert.False(navigated);
+            Assert.Equal("Email atau password salah.", vm.ErrorMessage);
+            Assert.True(vm.LoginCommand.CanExecute(null));
+        }
+
+        [Theory]
+        [InlineData("", "a@example.com", "rahasia123", "rahasia123", "Nama wajib")]
+        [InlineData("Nayla", "invalid", "rahasia123", "rahasia123", "Format email")]
+        [InlineData("Nayla", "a@example.com", "", "", "Password wajib")]
+        [InlineData("Nayla", "a@example.com", "pendek", "pendek", "minimal 8")]
+        [InlineData("Nayla", "a@example.com", "rahasia123", "rahasia124", "tidak sama")]
+        public async Task InvalidRegistration_ShowsErrorWithoutWriting(
+            string name, string email, string password, string confirmation, string expected)
+        {
+            FakeSession session = new FakeSession();
+            LoginViewModel vm = new LoginViewModel(session);
+            vm.ShowRegisterCommand.Execute(null);
             vm.Name = name;
             vm.Email = email;
+            vm.Password = password;
+            vm.ConfirmPassword = confirmation;
 
             await vm.RegisterCommand.ExecuteAsync(null);
 
@@ -55,58 +87,42 @@ namespace Composta.UITests
         }
 
         [Fact]
-        public async Task SelectProfile_LogsInSelectedIdBeforeNavigation()
-        {
-            FakeSession session = new FakeSession();
-            session.Users.Add(new User("Nabil", "nabil@example.com"));
-            session.Users.Add(new User("Nayla", "nayla@example.com"));
-            LoginViewModel vm = new LoginViewModel(session);
-            await vm.LoadUsersCommand.ExecuteAsync(null);
-            vm.SelectedUser = vm.Users[1];
-            string? idWhenNavigated = null;
-            vm.LoginSucceeded += () => idWhenNavigated = session.LoggedInId;
-
-            await vm.LoginCommand.ExecuteAsync(null);
-
-            Assert.Equal(vm.Users[1].Id, idWhenNavigated);
-            Assert.Equal(1, session.LoginCalls);
-            Assert.False(vm.HasError);
-        }
-
-        [Fact]
-        public async Task Register_NormalizesInputAndLogsInNewProfile()
+        public async Task Register_NormalizesInputAndLogsInNewAccount()
         {
             FakeSession session = new FakeSession();
             LoginViewModel vm = new LoginViewModel(session);
-            await vm.LoadUsersCommand.ExecuteAsync(null);
+            vm.ShowRegisterCommand.Execute(null);
             vm.Name = "  Nayla  ";
             vm.Email = "  NAYLA@Example.COM  ";
+            vm.Password = "rahasia123";
+            vm.ConfirmPassword = "rahasia123";
             bool navigated = false;
             vm.LoginSucceeded += () => navigated = true;
 
             await vm.RegisterCommand.ExecuteAsync(null);
 
-            User user = Assert.Single(vm.Users);
-            Assert.Equal("Nayla", user.Name);
-            Assert.Equal("nayla@example.com", user.Email);
-            Assert.Equal(user.Id, session.LoggedInId);
             Assert.True(navigated);
-            Assert.False(vm.HasNoUsers);
+            Assert.Equal("Nayla", session.RegisteredName);
+            Assert.Equal("nayla@example.com", session.LoggedInEmail);
+            Assert.Equal("rahasia123", session.LastPassword);
             Assert.Empty(vm.Name);
-            Assert.Empty(vm.Email);
+            Assert.Empty(vm.Password);
+            Assert.Empty(vm.ConfirmPassword);
         }
 
         [Fact]
-        public async Task DuplicateEmail_ShowsErrorAndStaysOnLoginWindow()
+        public async Task DuplicateEmail_ShowsErrorAndStaysOnRegisterView()
         {
             FakeSession session = new FakeSession
             {
                 RegisterFailure = new InvalidOperationException("Email sudah terdaftar.")
             };
             LoginViewModel vm = new LoginViewModel(session);
-            await vm.LoadUsersCommand.ExecuteAsync(null);
+            vm.ShowRegisterCommand.Execute(null);
             vm.Name = "Nayla";
             vm.Email = "nayla@example.com";
+            vm.Password = "rahasia123";
+            vm.ConfirmPassword = "rahasia123";
             bool navigated = false;
             vm.LoginSucceeded += () => navigated = true;
 
@@ -114,38 +130,20 @@ namespace Composta.UITests
 
             Assert.Contains("sudah terdaftar", vm.ErrorMessage);
             Assert.False(navigated);
+            Assert.True(vm.IsRegisterView);
             Assert.Equal(0, session.LoginCalls);
-            Assert.True(vm.RegisterCommand.CanExecute(null));
         }
 
         [Fact]
-        public async Task LoadFailure_DisablesLoginAndRegistrationUntilReloadSucceeds()
-        {
-            FakeSession session = new FakeSession { LoadFailure = new TimeoutException() };
-            LoginViewModel vm = new LoginViewModel(session);
-
-            await vm.LoadUsersCommand.ExecuteAsync(null);
-
-            Assert.True(vm.HasError);
-            Assert.False(vm.HasLoadedUsers);
-            Assert.False(vm.LoginCommand.CanExecute(null));
-            Assert.False(vm.RegisterCommand.CanExecute(null));
-            Assert.True(vm.LoadUsersCommand.CanExecute(null));
-
-            session.LoadFailure = null;
-            await vm.LoadUsersCommand.ExecuteAsync(null);
-            Assert.True(vm.HasLoadedUsers);
-            Assert.False(vm.HasError);
-        }
-
-        [Fact]
-        public async Task SavedProfile_LoginFailureCanRetryWithoutDuplicateRegistration()
+        public async Task Register_LoginFailureAfterSave_ReturnsToLoginWithEmailFilled()
         {
             FakeSession session = new FakeSession { LoginFailure = new TimeoutException() };
             LoginViewModel vm = new LoginViewModel(session);
-            await vm.LoadUsersCommand.ExecuteAsync(null);
+            vm.ShowRegisterCommand.Execute(null);
             vm.Name = "Nayla";
             vm.Email = "nayla@example.com";
+            vm.Password = "rahasia123";
+            vm.ConfirmPassword = "rahasia123";
             bool navigated = false;
             vm.LoginSucceeded += () => navigated = true;
 
@@ -154,10 +152,11 @@ namespace Composta.UITests
             Assert.False(navigated);
             Assert.True(vm.HasError);
             Assert.True(vm.HasNotice);
-            Assert.Same(Assert.Single(vm.Users), vm.SelectedUser);
-            Assert.Equal(0, vm.SelectedTabIndex);
+            Assert.True(vm.IsLoginView);
+            Assert.Equal("nayla@example.com", vm.Email);
 
             session.LoginFailure = null;
+            vm.Password = "rahasia123";
             await vm.LoginCommand.ExecuteAsync(null);
 
             Assert.True(navigated);
@@ -166,14 +165,31 @@ namespace Composta.UITests
         }
 
         [Fact]
-        public async Task BusyLogin_DisablesAllActionsAndClosedWindowCannotNavigate()
+        public void SwitchingViews_ClearsPasswordsAndErrors()
+        {
+            LoginViewModel vm = new LoginViewModel(new FakeSession());
+            vm.Password = "rahasia123";
+            vm.ErrorMessage = "x";
+
+            vm.ShowRegisterCommand.Execute(null);
+            Assert.True(vm.IsRegisterView);
+            Assert.Empty(vm.Password);
+            Assert.False(vm.HasError);
+
+            vm.ConfirmPassword = "rahasia123";
+            vm.ShowLoginCommand.Execute(null);
+            Assert.True(vm.IsLoginView);
+            Assert.Empty(vm.ConfirmPassword);
+        }
+
+        [Fact]
+        public async Task BusyLogin_DisablesActionsAndClosedWindowCannotNavigate()
         {
             TaskCompletionSource completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             FakeSession session = new FakeSession { PendingLogin = completion.Task };
-            session.Users.Add(new User("Nayla", "nayla@example.com"));
             LoginViewModel vm = new LoginViewModel(session);
-            await vm.LoadUsersCommand.ExecuteAsync(null);
-            vm.SelectedUser = vm.Users[0];
+            vm.Email = "nayla@example.com";
+            vm.Password = "rahasia123";
             bool navigated = false;
             vm.LoginSucceeded += () => navigated = true;
 
@@ -181,7 +197,6 @@ namespace Composta.UITests
             Assert.True(vm.IsBusy);
             Assert.False(vm.LoginCommand.CanExecute(null));
             Assert.False(vm.RegisterCommand.CanExecute(null));
-            Assert.False(vm.LoadUsersCommand.CanExecute(null));
 
             vm.Deactivate();
             completion.SetResult();
@@ -193,37 +208,33 @@ namespace Composta.UITests
 
         private sealed class FakeSession : IUserSessionService
         {
-            public List<User> Users { get; } = new List<User>();
-            public Exception? LoadFailure { get; set; }
             public Exception? RegisterFailure { get; set; }
             public Exception? LoginFailure { get; set; }
             public Task? PendingLogin { get; set; }
             public int RegisterCalls { get; private set; }
             public int LoginCalls { get; private set; }
-            public string? LoggedInId { get; private set; }
+            public string? RegisteredName { get; private set; }
+            public string? LoggedInEmail { get; private set; }
+            public string? LastPassword { get; private set; }
 
-            public Task<List<User>> GetUsersAsync() => LoadFailure != null
-                ? Task.FromException<List<User>>(LoadFailure)
-                : Task.FromResult(Users.ToList());
-
-            public Task<User> RegisterUserAsync(string name, string email)
+            public Task<User> RegisterUserAsync(string name, string email, string password)
             {
                 RegisterCalls++;
                 if (RegisterFailure != null) return Task.FromException<User>(RegisterFailure);
-                User user = new User(name, email);
-                Users.Add(user);
-                return Task.FromResult(user);
+                RegisteredName = name;
+                return Task.FromResult(new User(name, email));
             }
 
-            public async Task LoginAsync(string userId)
+            public async Task LoginAsync(string email, string password)
             {
                 LoginCalls++;
                 if (PendingLogin != null) await PendingLogin;
                 if (LoginFailure != null) throw LoginFailure;
-                LoggedInId = userId;
+                LoggedInEmail = email;
+                LastPassword = password;
             }
 
-            public void Logout() => LoggedInId = null;
+            public void Logout() => LoggedInEmail = null;
         }
     }
 }

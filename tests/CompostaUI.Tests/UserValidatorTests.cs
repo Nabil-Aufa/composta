@@ -46,5 +46,25 @@ namespace Composta.UITests
         {
             Assert.Equal("nabil@composta.id", UserValidator.NormalizeEmail("  Nabil@Composta.ID "));
         }
+
+        [Theory]
+        [InlineData("", "", "Password wajib diisi.")]
+        [InlineData("1234567", "1234567", "Password minimal 8 karakter.")]
+        [InlineData("rahasia123", "rahasia12", "Konfirmasi password tidak sama.")]
+        [InlineData("rahasia123", null, "Konfirmasi password tidak sama.")]
+        public void InvalidPassword_IsRejected(string password, string? confirmation, string expected)
+        {
+            Assert.Equal(expected, UserValidator.ValidatePassword(password, confirmation));
+        }
+
+        [Fact]
+        public void PasswordLengthBoundaries()
+        {
+            Assert.Null(UserValidator.ValidatePassword("12345678", "12345678"));
+            string max = new string('a', 100);
+            Assert.Null(UserValidator.ValidatePassword(max, max));
+            string tooLong = new string('a', 101);
+            Assert.Equal("Password maksimal 100 karakter.", UserValidator.ValidatePassword(tooLong, tooLong));
+        }
     }
 }
