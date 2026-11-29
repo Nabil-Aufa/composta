@@ -27,7 +27,7 @@ File `composta-db.txt` di dalam folder berisi alamat database online. Jangan dih
 | `demo@composta.id` | `demo1234` | Satu batch aktif dan satu badge |
 
 Akun baru bisa dibuat lewat **Daftar akun baru** (nama, email, password minimal 8 karakter). Password disimpan dalam
-bentuk hash PBKDF2-SHA256, tidak pernah disimpan sebagai teks biasa.
+bentuk hash bcrypt, tidak pernah disimpan sebagai teks biasa. Setelah 5 kali salah password, akun dikunci 15 menit.
 
 ## 4. Mengaktifkan cuaca aktual (opsional)
 Tanpa API key aplikasi tetap berjalan memakai data cuaca simulasi yang diberi label "simulasi".
@@ -51,7 +51,14 @@ Skrip `setup-database.bat` / `setup-database.command` membantu membuat database 
 Paket rilis dibuat dengan `COMPOSTA_APP_DB="<connection string>" scripts/build-release.sh`; connection string
 ditulis ke `composta-db.txt` dan tidak disimpan di repository. Connection string di paket memakai user database
 `composta_app` yang hanya boleh menjalankan fungsi `st_*`, tidak bisa membaca tabel secara langsung, mengubah
-struktur, maupun menghapus tabel. User `postgres` hanya dipakai pengembang untuk memasang skema.
+struktur, maupun menghapus tabel. Setiap fungsi juga mewajibkan token sesi dari `st_login`, sehingga data hanya bisa
+diakses oleh pemiliknya. User `postgres` hanya dipakai pengembang untuk memasang skema.
+
+Membuat user `composta_app` (sekali saja, sebagai `postgres`):
+```sql
+CREATE ROLE composta_app LOGIN PASSWORD '<password acak>';
+```
+Lalu jalankan ulang `composta_postgres.sql` agar hak aksesnya diatur.
 
 ## 6. Cara menggunakan
 | Langkah | Cara |
@@ -73,6 +80,8 @@ struktur, maupun menghapus tabel. User `postgres` hanya dipakai pengembang untuk
 |---|---|
 | Tidak dapat terhubung ke server PostgreSQL | Tidak ada koneksi internet, atau `composta-db.txt` hilang sehingga aplikasi mencari database lokal. |
 | Email atau password salah | Periksa kembali email dan password, atau gunakan akun demo di bagian 3. |
+| Akun dikunci sementara | Terlalu banyak percobaan password salah. Tunggu 15 menit. |
+| Sesi tidak valid atau sudah berakhir | Sesi lebih dari 12 jam. Keluar lewat **Ganti pengguna** lalu masuk kembali. |
 | Database ... belum dibuat | Database lokal belum disiapkan. Jalankan skrip setup database. |
 | Skema database ... belum sesuai | Database memakai skema lama. Jalankan ulang `composta_postgres.sql`. |
 | permission denied for table users | Skema dijalankan memakai user lain. Jalankan ulang skrip setup sebagai user `postgres`. |
