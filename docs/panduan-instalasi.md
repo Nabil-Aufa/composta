@@ -48,8 +48,10 @@ misalnya lewat SQL Editor Supabase, Query Tool pgAdmin4, atau `psql -d composta 
 Skrip `setup-database.bat` / `setup-database.command` membantu membuat database lokal. Menjalankan ulang
 `composta_postgres.sql` mengembalikan data ke kondisi awal demo.
 
-Paket rilis dibuat dengan `COMPOSTA_CLOUD_DB="<connection string>" scripts/build-release.sh`; connection string
-ditulis ke `composta-db.txt` dan tidak disimpan di repository.
+Paket rilis dibuat dengan `COMPOSTA_APP_DB="<connection string>" scripts/build-release.sh`; connection string
+ditulis ke `composta-db.txt` dan tidak disimpan di repository. Connection string di paket memakai user database
+`composta_app` yang hanya boleh menjalankan fungsi `st_*`, tidak bisa membaca tabel secara langsung, mengubah
+struktur, maupun menghapus tabel. User `postgres` hanya dipakai pengembang untuk memasang skema.
 
 ## 6. Cara menggunakan
 | Langkah | Cara |
