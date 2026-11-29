@@ -33,7 +33,8 @@ bentuk hash bcrypt, tidak pernah disimpan sebagai teks biasa. Setelah 5 kali sal
 ## 4. Cuaca aktual
 Paket dari Releases sudah berisi API key OpenWeatherMap di file `composta-weather.txt`, jadi cuaca aktual langsung
 tampil tanpa pengaturan. Jika file tersebut dihapus, internet terputus, atau kuota API sedang penuh, aplikasi tetap
-berjalan memakai data cuaca simulasi yang diberi label "simulasi".
+berjalan memakai data cuaca simulasi yang diberi label "simulasi". Data cuaca disimpan sementara selama 10 menit per lokasi,
+sehingga membuka dashboard atau berpindah batch berulang kali tidak menghabiskan kuota API.
 
 Untuk memakai API key sendiri (gratis dari [OpenWeatherMap](https://openweathermap.org/api)), isi
 `composta-weather.txt` dengan key tersebut, atau atur variabel `COMPOSTA_WEATHER_KEY` yang lebih diutamakan:
