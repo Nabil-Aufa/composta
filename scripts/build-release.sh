@@ -15,10 +15,16 @@ publish() {
     if [ -n "$COMPOSTA_APP_DB" ]; then
         printf '%s' "$COMPOSTA_APP_DB" > "$OUT/$target/composta-db.txt"
     fi
+    if [ -n "$COMPOSTA_WEATHER_KEY" ]; then
+        printf '%s' "$COMPOSTA_WEATHER_KEY" > "$OUT/$target/composta-weather.txt"
+    fi
 }
 
 if [ -z "$COMPOSTA_APP_DB" ]; then
     echo "Peringatan: COMPOSTA_APP_DB kosong, paket akan memakai database lokal."
+fi
+if [ -z "$COMPOSTA_WEATHER_KEY" ]; then
+    echo "Peringatan: COMPOSTA_WEATHER_KEY kosong, paket akan memakai cuaca simulasi."
 fi
 
 publish win-x64 Composta-Windows
