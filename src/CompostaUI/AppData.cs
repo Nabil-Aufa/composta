@@ -230,7 +230,7 @@ namespace Composta
             {
                 return new OfflineWeatherService();
             }
-            return new OpenWeatherMapService(apiKey.Trim());
+            return new CachedWeatherService(new OpenWeatherMapService(apiKey.Trim()));
         }
 
         public static void CreateBatchWithDefaultSchedules(CompostBatch batch)
