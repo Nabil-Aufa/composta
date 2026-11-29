@@ -33,13 +33,13 @@ namespace Composta.Services
                             + "(data lama akan diganti dengan data awal).";
                     case InvalidPassword:
                         return "Username atau password PostgreSQL salah.\n\n"
-                            + "Periksa connection string di AppData.cs atau environment variable COMPOSTA_DB.";
+                            + "Periksa file composta-db.txt atau environment variable COMPOSTA_DB.";
                     case InvalidDatabase:
                         return "Database " + databaseInfo + " belum dibuat.\n\n"
                             + "Buat database tersebut lalu jalankan src/CompostaUI/Database/composta_postgres.sql.";
                     case UniqueViolation:
                         return postgres.ConstraintName == UserEmailConstraint
-                            ? "Email tersebut sudah terdaftar. Gunakan email lain atau pilih profil yang sudah ada."
+                            ? "Email tersebut sudah terdaftar. Gunakan email lain atau masuk dengan akun tersebut."
                             : "Data yang sama sudah tersimpan di database.";
                     case ForeignKeyViolation:
                         return "Data terkait tidak ditemukan di database, mungkin sudah dihapus. Muat ulang aplikasi lalu coba lagi.";
@@ -56,7 +56,7 @@ namespace Composta.Services
             if (Find<SocketException>(ex) != null || Find<TimeoutException>(ex) != null)
             {
                 return "Tidak dapat terhubung ke server PostgreSQL (" + databaseInfo + ").\n\n"
-                    + "Pastikan PostgreSQL sudah berjalan dan host/port pada connection string sudah benar.";
+                    + "Pastikan koneksi internet aktif, atau server PostgreSQL berjalan dan host/port pada connection string sudah benar.";
             }
 
             if (ex is InvalidOperationException && Find<NpgsqlException>(ex) == null)

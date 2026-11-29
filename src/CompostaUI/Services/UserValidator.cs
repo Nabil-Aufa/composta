@@ -6,6 +6,8 @@ namespace Composta.Services
     {
         public const int MaxNameLength = 100;
         public const int MaxEmailLength = 255;
+        public const int MinPasswordLength = 8;
+        public const int MaxPasswordLength = 100;
 
         private static readonly Regex EmailPattern = new Regex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.Compiled);
 
@@ -37,6 +39,33 @@ namespace Composta.Services
             if (!EmailPattern.IsMatch(trimmedEmail))
             {
                 return "Format email tidak valid, contoh: nama@email.com.";
+            }
+
+            return null;
+        }
+
+        public static string? ValidatePassword(string? password, string? confirmation)
+        {
+            string value = password ?? string.Empty;
+
+            if (value.Length == 0)
+            {
+                return "Password wajib diisi.";
+            }
+
+            if (value.Length < MinPasswordLength)
+            {
+                return "Password minimal " + MinPasswordLength + " karakter.";
+            }
+
+            if (value.Length > MaxPasswordLength)
+            {
+                return "Password maksimal " + MaxPasswordLength + " karakter.";
+            }
+
+            if (value != confirmation)
+            {
+                return "Konfirmasi password tidak sama.";
             }
 
             return null;

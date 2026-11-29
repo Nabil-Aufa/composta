@@ -10,13 +10,16 @@ namespace Composta
     public static class AppData
     {
         public const string Location = "Yogyakarta";
+        public const string InvalidCredentialsMessage = "Email atau password salah.";
 
         private const string DefaultConnstring =
             "Host=localhost;Port=5432;Username=postgres;Password=postgres;Database=composta";
 
         static AppData()
         {
-            Connstring = Environment.GetEnvironmentVariable("COMPOSTA_DB") ?? DefaultConnstring;
+            Connstring = ResolveConnstring(
+                Environment.GetEnvironmentVariable("COMPOSTA_DB"),
+                Path.Combine(AppContext.BaseDirectory, ConnectionFileName));
 
             UserRepository = new UserRepository(Connstring);
             CategoryRepository = new WasteCategoryRepository(Connstring);
@@ -34,7 +37,28 @@ namespace Composta
             Categories = new List<WasteCategory>();
         }
 
+        public const string ConnectionFileName = "composta-db.txt";
+
         public static string Connstring { get; }
+
+        public static string ResolveConnstring(string? environmentValue, string connectionFilePath)
+        {
+            if (!string.IsNullOrWhiteSpace(environmentValue))
+            {
+                return environmentValue.Trim();
+            }
+
+            if (File.Exists(connectionFilePath))
+            {
+                string fileValue = File.ReadAllText(connectionFilePath).Trim();
+                if (fileValue.Length > 0)
+                {
+                    return fileValue;
+                }
+            }
+
+            return DefaultConnstring;
+        }
 
         public static UserRepository UserRepository { get; }
         public static WasteCategoryRepository CategoryRepository { get; }
@@ -65,20 +89,15 @@ namespace Composta
         {
             if (!IsLoggedIn)
             {
-                throw new InvalidOperationException("Belum ada profil yang masuk. Pilih profil terlebih dahulu.");
+                throw new InvalidOperationException("Belum ada pengguna yang masuk. Silakan masuk terlebih dahulu.");
             }
 
             Login(CurrentUser.Id);
         }
 
-        public static List<User> GetUsers()
+        public static User RegisterUser(string name, string email, string password)
         {
-            return UserRepository.GetAll();
-        }
-
-        public static User RegisterUser(string name, string email)
-        {
-            string? error = UserValidator.Validate(name, email);
+            string? error = UserValidator.Validate(name, email) ?? UserValidator.ValidatePassword(password, password);
             if (error != null)
             {
                 throw new ArgumentException(error);
@@ -91,8 +110,22 @@ namespace Composta
             }
 
             User user = new User(name.Trim(), normalizedEmail);
-            UserRepository.Add(user);
+            UserRepository.Add(user, PasswordHasher.Hash(password));
             return user;
+        }
+
+        public static void LoginWithPassword(string email, string password)
+        {
+            string normalizedEmail = UserValidator.NormalizeEmail(email ?? string.Empty);
+            string? storedHash = UserRepository.GetPasswordHash(normalizedEmail);
+            if (!PasswordHasher.Verify(password ?? string.Empty, storedHash))
+            {
+                throw new UnauthorizedAccessException(InvalidCredentialsMessage);
+            }
+
+            User user = UserRepository.GetByEmail(normalizedEmail)
+                ?? throw new UnauthorizedAccessException(InvalidCredentialsMessage);
+            Login(user.Id);
         }
 
         public static void Login(string userId)
