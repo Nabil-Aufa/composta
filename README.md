@@ -10,7 +10,7 @@ Anggota 2: Gilbert S. H. Nainggolan - 24/543841/TK/60447
 ## Daftar Isi
 - [Fitur](#fitur)
 - [Screenshot](#screenshot)
-- [Instalasi Cepat (Paket Siap Pakai)](#instalasi-cepat-paket-siap-pakai)
+- [Paket Siap Pakai](#paket-siap-pakai)
 - [Menjalankan dari Source Code](#menjalankan-dari-source-code)
 - [Menjalankan Test](#menjalankan-test)
 - [Dokumentasi](#dokumentasi)
@@ -39,42 +39,40 @@ Anggota 2: Gilbert S. H. Nainggolan - 24/543841/TK/60447
 |---|---|
 | ![Dashboard Composta](docs/screenshots/dashboard.png) | ![Form Catat Sampah](docs/screenshots/catat-sampah.png) |
 
-## Instalasi Cepat (Paket Siap Pakai)
+## Paket Siap Pakai
 
-**Unduh paket aplikasi di [GitHub Releases](https://github.com/Nabil-Aufa/composta/releases/latest).** Paket tidak
-memerlukan .NET SDK maupun PostgreSQL karena data disimpan di database online (Supabase).
-
-| Sistem operasi | Isi paket |
-|---|---|
-| Windows | `Composta.exe`, `composta-db.txt`, `composta-weather.txt`, `PANDUAN.md` |
-| macOS (Apple Silicon) | `Composta`, `composta-db.txt`, `composta-weather.txt`, `PANDUAN.md` |
-
-1. Unduh dan ekstrak `Composta-Windows.zip` atau `Composta-macOS.zip` dari
-   [Releases](https://github.com/Nabil-Aufa/composta/releases/latest).
-2. Jalankan `Composta.exe` (Windows) atau `./Composta` (macOS). Pastikan komputer terhubung ke internet.
-3. Masuk dengan akun demo atau buat akun baru lewat **Daftar akun baru**.
+Paket siap pakai (`Composta-Windows.zip` berisi `Composta.exe`) **tidak dipublikasikan di repository ini**. Paket
+dibagikan langsung melalui pengumpulan tugas karena berisi konfigurasi koneksi ke database online (Supabase) dan API
+key cuaca. Pengguna paket tidak perlu menginstal .NET maupun PostgreSQL: cukup ekstrak, jalankan `Composta.exe`, lalu
+masuk dengan akun demo atau buat akun baru lewat **Daftar akun baru**.
 
 | Email | Password | Isi |
 |---|---|---|
 | `nabil@composta.id` | `composta123` | Data demo lengkap: 4 batch, jadwal terlambat, 4 badge |
 | `demo@composta.id` | `demo1234` | Satu batch aktif dan satu badge |
 
+Untuk mencoba aplikasi tanpa paket tersebut, lihat [Video Demo](#video-demo) atau jalankan dari source code dengan
+database lokal sendiri ([Menjalankan dari Source Code](#menjalankan-dari-source-code)).
+
 Panduan lengkap instalasi, konfigurasi database dan API key, cara penggunaan, serta solusi masalah umum ada di
 [docs/panduan-instalasi.md](docs/panduan-instalasi.md).
 
-Untuk membuat paket sendiri dari source code:
+Untuk membuat paket dari source code (khusus tim, membutuhkan connection string `composta_app` dan API key):
 
 ```bash
-./scripts/build-release.sh
+COMPOSTA_APP_DB="<connection string composta_app>" COMPOSTA_WEATHER_KEY="<api key>" ./scripts/build-release.sh
 ```
 
-Hasilnya ada di folder `dist/` (tidak ikut di-commit): `Composta-Windows.zip` dan `Composta-macOS.zip`.
+Hasilnya ada di folder `dist/` (tidak ikut di-commit): `Composta-Windows.zip` dan `Composta-macOS.zip`. Tanpa kedua
+variabel tersebut, paket memakai database lokal dan cuaca simulasi.
 
 ## Menjalankan dari Source Code
 
 ### Prasyarat
 - [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
 - [PostgreSQL](https://www.postgresql.org/download/) (diuji dengan versi 16 dan 18) dan pgAdmin4 atau `psql`
+
+Saat dijalankan dari source code, aplikasi memakai database lokal milik masing-masing, bukan database online tim.
 
 ### 1. Menyiapkan database
 Jalankan `scripts/setup-database.command` (macOS) atau `scripts\setup-database.bat` (Windows), atau secara manual:

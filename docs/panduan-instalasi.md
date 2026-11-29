@@ -5,11 +5,12 @@ dan menghitung emisi CO2e yang berhasil dicegah.
 
 ## 1. Yang perlu disiapkan
 - Koneksi internet. Data disimpan di database PostgreSQL online (Supabase), jadi tidak perlu memasang PostgreSQL.
-- Paket aplikasi sesuai sistem operasi, diunduh dari
-  [GitHub Releases](https://github.com/Nabil-Aufa/composta/releases/latest):
+- Paket aplikasi yang dibagikan tim (tidak dipublikasikan di GitHub karena berisi konfigurasi database online dan
+  API key cuaca):
   - Windows: `Composta-Windows.zip` (berisi `Composta.exe`, tidak perlu install .NET)
   - macOS (Apple Silicon): `Composta-macOS.zip`
-- Opsional: API key gratis dari [OpenWeatherMap](https://openweathermap.org/api) untuk cuaca aktual.
+
+Tanpa paket tersebut, aplikasi dapat dijalankan dari source code dengan database lokal (lihat bagian 5 dan README).
 
 ## 2. Menjalankan aplikasi
 - **Windows:** ekstrak `Composta-Windows.zip`, lalu klik dua kali `Composta.exe`. Jika muncul peringatan Windows
@@ -31,7 +32,7 @@ Akun baru bisa dibuat lewat **Daftar akun baru** (nama, email, password minimal 
 bentuk hash bcrypt, tidak pernah disimpan sebagai teks biasa. Setelah 5 kali salah password, akun dikunci 15 menit.
 
 ## 4. Cuaca aktual
-Paket dari Releases sudah berisi API key OpenWeatherMap di file `composta-weather.txt`, jadi cuaca aktual langsung
+Paket dari tim sudah berisi API key OpenWeatherMap di file `composta-weather.txt`, jadi cuaca aktual langsung
 tampil tanpa pengaturan. Jika file tersebut dihapus, internet terputus, atau kuota API sedang penuh, aplikasi tetap
 berjalan memakai data cuaca simulasi yang diberi label "simulasi". Data cuaca disimpan sementara selama 10 menit per lokasi,
 sehingga membuka dashboard atau berpindah batch berulang kali tidak menghabiskan kuota API.
