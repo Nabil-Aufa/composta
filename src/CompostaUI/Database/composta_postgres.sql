@@ -22,6 +22,7 @@ CREATE TABLE users (
     password_hash VARCHAR(200) NOT NULL,
     failed_logins INTEGER      NOT NULL DEFAULT 0,
     locked_until  TIMESTAMP,
+    is_demo       BOOLEAN      NOT NULL DEFAULT FALSE,
     joined_at     TIMESTAMP    NOT NULL
 );
 
@@ -161,6 +162,10 @@ BEGIN
     END IF;
 
     IF _user.password_hash <> crypt(COALESCE(_password, ''), _user.password_hash) THEN
+        IF _user.is_demo THEN
+            RETURN NULL;
+        END IF;
+
         UPDATE users
         SET failed_logins = CASE WHEN failed_logins + 1 >= 5 THEN 0 ELSE failed_logins + 1 END,
             locked_until = CASE WHEN failed_logins + 1 >= 5 THEN NOW() + INTERVAL '15 minutes' ELSE NULL END
@@ -590,13 +595,13 @@ BEGIN
 END;
 $$;
 
-INSERT INTO users (id, name, email, password_hash, joined_at) VALUES
+INSERT INTO users (id, name, email, password_hash, joined_at, is_demo) VALUES
     ('3f1c2a9e-5b7d-4c1e-9a2f-000000000001', 'Nabil Aufa Danaputra', 'nabil@composta.id',
      crypt('composta123', gen_salt('bf', 10)),
-     NOW() - INTERVAL '90 days'),
+     NOW() - INTERVAL '90 days', TRUE),
     ('3f1c2a9e-5b7d-4c1e-9a2f-000000000002', 'Pengguna Demo', 'demo@composta.id',
      crypt('demo1234', gen_salt('bf', 10)),
-     NOW() - INTERVAL '30 days');
+     NOW() - INTERVAL '30 days', TRUE);
 
 INSERT INTO waste_categories (id, name, co2e_factor_per_kg, is_compostable) VALUES
     ('7a2e4b10-1c3d-4e5f-8a9b-000000000001', 'Sisa Sayur & Buah',      0.419, TRUE),

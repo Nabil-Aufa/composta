@@ -100,22 +100,40 @@ namespace Composta.UITests
         public void FiveWrongPasswords_LockAccountEvenForCorrectPassword()
         {
             RequireDatabase();
+            CreateUser("kunci@composta.id", "rahasia123");
             using NpgsqlConnection conn = OpenClient();
 
             for (int i = 0; i < 4; i++)
             {
-                Assert.Null(Login(conn, "nabil@composta.id", "salah1234"));
+                Assert.Null(Login(conn, "kunci@composta.id", "salah1234"));
             }
-            Assert.Equal(4, Db.Count("SELECT failed_logins FROM users WHERE id = '" + DatabaseFixture.NabilId + "'"));
-            Assert.Null(Login(conn, "nabil@composta.id", "salah1234"));
+            Assert.Equal(4, Db.Count("SELECT failed_logins FROM users WHERE email = 'kunci@composta.id'"));
+            Assert.Null(Login(conn, "kunci@composta.id", "salah1234"));
 
-            PostgresException locked = Assert.Throws<PostgresException>(() => Login(conn, "nabil@composta.id", "composta123"));
+            PostgresException locked = Assert.Throws<PostgresException>(() => Login(conn, "kunci@composta.id", "rahasia123"));
             Assert.Equal("28000", locked.SqlState);
             Assert.Contains("dikunci", locked.MessageText);
 
             Db.Count("WITH x AS (UPDATE users SET locked_until = NOW() - INTERVAL '1 minute' RETURNING 1) SELECT COUNT(*) FROM x");
-            Assert.NotNull(Login(conn, "nabil@composta.id", "composta123"));
+            Assert.NotNull(Login(conn, "kunci@composta.id", "rahasia123"));
+            Assert.Equal(0, Db.Count("SELECT failed_logins FROM users WHERE email = 'kunci@composta.id'"));
+        }
+
+        [SkippableFact]
+        public void DemoAccounts_AreNeverLocked()
+        {
+            RequireDatabase();
+            using NpgsqlConnection conn = OpenClient();
+
+            for (int i = 0; i < 10; i++)
+            {
+                Assert.Null(Login(conn, "nabil@composta.id", "salah1234"));
+            }
+
             Assert.Equal(0, Db.Count("SELECT failed_logins FROM users WHERE id = '" + DatabaseFixture.NabilId + "'"));
+            Assert.Equal(0, Db.Count("SELECT COUNT(*) FROM users WHERE locked_until IS NOT NULL"));
+            Assert.NotNull(Login(conn, "nabil@composta.id", "composta123"));
+            Assert.Equal(2, Db.Count("SELECT COUNT(*) FROM users WHERE is_demo"));
         }
 
         [SkippableFact]
@@ -140,13 +158,14 @@ namespace Composta.UITests
         public void AppLogin_LockedAccount_ShowsLockMessage()
         {
             RequireDatabase();
+            AppData.RegisterUser("Kunci", "kunci@composta.id", "rahasia123");
             for (int i = 0; i < 5; i++)
             {
-                Assert.Throws<UnauthorizedAccessException>(() => AppData.LoginWithPassword("nabil@composta.id", "salah1234"));
+                Assert.Throws<UnauthorizedAccessException>(() => AppData.LoginWithPassword("kunci@composta.id", "salah1234"));
             }
 
             UnauthorizedAccessException ex = Assert.Throws<UnauthorizedAccessException>(
-                () => AppData.LoginWithPassword("nabil@composta.id", "composta123"));
+                () => AppData.LoginWithPassword("kunci@composta.id", "rahasia123"));
 
             Assert.Contains("dikunci", ex.Message);
             Assert.False(AppData.IsLoggedIn);
@@ -163,6 +182,11 @@ namespace Composta.UITests
 
             Assert.Equal("Sesi tidak valid atau sudah berakhir. Silakan masuk kembali.",
                 Composta.Services.DatabaseErrorMessage.From(ex, "composta_test@localhost"));
+        }
+
+        private void CreateUser(string email, string password)
+        {
+            Db.Count("SELECT st_insert_user('" + Guid.NewGuid() + "', 'Uji', '" + email + "', '" + password + "', NOW()::timestamp)");
         }
 
         private NpgsqlConnection OpenClient()
