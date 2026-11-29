@@ -19,11 +19,12 @@ namespace CompostaUI.Tests
         }
 
         [Fact]
-        public void CreateWeatherService_WhenApiKeyProvided_ReturnsOpenWeatherMapService()
+        public void CreateWeatherService_WhenApiKeyProvided_ReturnsCachedOpenWeatherMapService()
         {
             IWeatherService service = AppData.CreateWeatherService("test-api-key");
 
-            Assert.IsType<OpenWeatherMapService>(service);
+            CachedWeatherService cached = Assert.IsType<CachedWeatherService>(service);
+            Assert.IsType<OpenWeatherMapService>(cached.Inner);
         }
     }
 }

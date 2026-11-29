@@ -13,9 +13,9 @@ namespace Composta.UITests
             RequireDatabase();
             UserSessionService session = new UserSessionService();
             LoginViewModel login = new LoginViewModel(session);
-            await login.LoadUsersCommand.ExecuteAsync(null);
             Assert.False(AppData.IsLoggedIn);
-            login.SelectedUser = login.Users.Single(u => u.Id == DatabaseFixture.NabilId);
+            login.Email = "nabil@composta.id";
+            login.Password = "composta123";
             await login.LoginCommand.ExecuteAsync(null);
 
             FakeDialogService firstDialogs = new FakeDialogService();
@@ -33,9 +33,8 @@ namespace Composta.UITests
             Assert.False(AppData.IsLoggedIn);
 
             LoginViewModel nextLogin = new LoginViewModel(session);
-            await nextLogin.LoadUsersCommand.ExecuteAsync(null);
-            Assert.Null(nextLogin.SelectedUser);
-            nextLogin.SelectedUser = nextLogin.Users.Single(u => u.Id == DatabaseFixture.DemoUserId);
+            nextLogin.Email = "demo@composta.id";
+            nextLogin.Password = "demo1234";
             await nextLogin.LoginCommand.ExecuteAsync(null);
 
             FakeDialogService secondDialogs = new FakeDialogService();
@@ -52,13 +51,32 @@ namespace Composta.UITests
         }
 
         [SkippableFact]
+        public async Task WrongPassword_StaysOnLoginWithoutSession()
+        {
+            RequireDatabase();
+            LoginViewModel login = new LoginViewModel(new UserSessionService());
+            login.Email = "nabil@composta.id";
+            login.Password = "salah1234";
+            bool navigated = false;
+            login.LoginSucceeded += () => navigated = true;
+
+            await login.LoginCommand.ExecuteAsync(null);
+
+            Assert.False(navigated);
+            Assert.False(AppData.IsLoggedIn);
+            Assert.Equal("Email atau password salah.", login.ErrorMessage);
+        }
+
+        [SkippableFact]
         public async Task RegisterProfile_CreatesRealUserAndOpensEmptyDashboard()
         {
             RequireDatabase();
             LoginViewModel login = new LoginViewModel(new UserSessionService());
-            await login.LoadUsersCommand.ExecuteAsync(null);
+            login.ShowRegisterCommand.Execute(null);
             login.Name = "  Nayla  ";
             login.Email = "  NAYLA@EXAMPLE.COM  ";
+            login.Password = "rahasia123";
+            login.ConfirmPassword = "rahasia123";
             bool navigated = false;
             login.LoginSucceeded += () => navigated = true;
 

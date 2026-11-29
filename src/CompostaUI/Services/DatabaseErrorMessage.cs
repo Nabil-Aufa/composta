@@ -8,6 +8,7 @@ namespace Composta.Services
         private const string UndefinedFunction = "42883";
         private const string UndefinedTable = "42P01";
         private const string InvalidPassword = "28P01";
+        private const string InvalidSession = "28000";
         private const string InvalidDatabase = "3D000";
         private const string UniqueViolation = "23505";
         private const string ForeignKeyViolation = "23503";
@@ -31,15 +32,17 @@ namespace Composta.Services
                         return "Skema database " + databaseInfo + " belum sesuai dengan versi aplikasi ini.\n\n"
                             + "Jalankan ulang src/CompostaUI/Database/composta_postgres.sql pada database tersebut "
                             + "(data lama akan diganti dengan data awal).";
+                    case InvalidSession:
+                        return postgres.MessageText;
                     case InvalidPassword:
                         return "Username atau password PostgreSQL salah.\n\n"
-                            + "Periksa connection string di AppData.cs atau environment variable COMPOSTA_DB.";
+                            + "Periksa file composta-db.txt atau environment variable COMPOSTA_DB.";
                     case InvalidDatabase:
                         return "Database " + databaseInfo + " belum dibuat.\n\n"
                             + "Buat database tersebut lalu jalankan src/CompostaUI/Database/composta_postgres.sql.";
                     case UniqueViolation:
                         return postgres.ConstraintName == UserEmailConstraint
-                            ? "Email tersebut sudah terdaftar. Gunakan email lain atau pilih profil yang sudah ada."
+                            ? "Email tersebut sudah terdaftar. Gunakan email lain atau masuk dengan akun tersebut."
                             : "Data yang sama sudah tersimpan di database.";
                     case ForeignKeyViolation:
                         return "Data terkait tidak ditemukan di database, mungkin sudah dihapus. Muat ulang aplikasi lalu coba lagi.";
@@ -56,7 +59,7 @@ namespace Composta.Services
             if (Find<SocketException>(ex) != null || Find<TimeoutException>(ex) != null)
             {
                 return "Tidak dapat terhubung ke server PostgreSQL (" + databaseInfo + ").\n\n"
-                    + "Pastikan PostgreSQL sudah berjalan dan host/port pada connection string sudah benar.";
+                    + "Pastikan koneksi internet aktif, atau server PostgreSQL berjalan dan host/port pada connection string sudah benar.";
             }
 
             if (ex is InvalidOperationException && Find<NpgsqlException>(ex) == null)

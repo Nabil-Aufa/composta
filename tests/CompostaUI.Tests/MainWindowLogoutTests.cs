@@ -56,18 +56,13 @@ namespace Composta.UITests
         {
             public bool LogoutCalled { get; private set; }
 
-            public Task<List<User>> GetUsersAsync()
-            {
-                return Task.FromResult(new List<User>());
-            }
-
-            public Task<User> RegisterUserAsync(string name, string email)
+            public Task<User> RegisterUserAsync(string name, string email, string password)
             {
                 return Task.FromException<User>(
                     new NotSupportedException());
             }
 
-            public Task LoginAsync(string userId)
+            public Task LoginAsync(string email, string password)
             {
                 return Task.CompletedTask;
             }

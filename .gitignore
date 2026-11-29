@@ -5,3 +5,5 @@ obj/
 *.db
 Tugas/
 dist/
+composta-db.txt
+composta-weather.txt

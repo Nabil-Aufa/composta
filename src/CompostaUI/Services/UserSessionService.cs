@@ -4,12 +4,11 @@ namespace Composta.Services
 {
     public class UserSessionService : IUserSessionService
     {
-        public Task<List<User>> GetUsersAsync() => Task.Run(AppData.GetUsers);
+        public Task<User> RegisterUserAsync(string name, string email, string password) =>
+            Task.Run(() => AppData.RegisterUser(name, email, password));
 
-        public Task<User> RegisterUserAsync(string name, string email) =>
-            Task.Run(() => AppData.RegisterUser(name, email));
-
-        public Task LoginAsync(string userId) => Task.Run(() => AppData.Login(userId));
+        public Task LoginAsync(string email, string password) =>
+            Task.Run(() => AppData.LoginWithPassword(email, password));
 
         public void Logout() => AppData.Logout();
     }

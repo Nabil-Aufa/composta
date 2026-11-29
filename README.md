@@ -10,7 +10,7 @@ Anggota 2: Gilbert S. H. Nainggolan - 24/543841/TK/60447
 ## Daftar Isi
 - [Fitur](#fitur)
 - [Screenshot](#screenshot)
-- [Instalasi Cepat (Paket Siap Pakai)](#instalasi-cepat-paket-siap-pakai)
+- [Paket Siap Pakai](#paket-siap-pakai)
 - [Menjalankan dari Source Code](#menjalankan-dari-source-code)
 - [Menjalankan Test](#menjalankan-test)
 - [Dokumentasi](#dokumentasi)
@@ -23,7 +23,7 @@ Anggota 2: Gilbert S. H. Nainggolan - 24/543841/TK/60447
 
 | Fitur | Keterangan |
 |---|---|
-| Profil pengguna | Pilih atau buat profil. Batch, sampah, dan dampak CO2e tiap profil terpisah. |
+| Akun pengguna | Daftar dan masuk dengan email dan password (hash bcrypt, token sesi, kunci akun setelah 5 kali salah). Batch, sampah, dan dampak CO2e tiap akun terpisah. |
 | Batch kompos | Buat, panen, dan hapus batch. Status (Aktif, Pematangan, Siap Panen, Sudah Dipanen) diperbarui otomatis. |
 | Catat sampah | Nama, kategori, jenis brown/green, berat, dan kelembapan, lengkap dengan validasi dan pratinjau CO2e. Plastik dan kaca/logam ditandai tidak dapat dikompos. |
 | Rekomendasi perawatan | Saran berdasarkan rasio brown/green, kelembapan, jadwal, dan cuaca. Target rasio menyesuaikan cuaca. |
@@ -39,40 +39,40 @@ Anggota 2: Gilbert S. H. Nainggolan - 24/543841/TK/60447
 |---|---|
 | ![Dashboard Composta](docs/screenshots/dashboard.png) | ![Form Catat Sampah](docs/screenshots/catat-sampah.png) |
 
-## Instalasi Cepat (Paket Siap Pakai)
+## Paket Siap Pakai
 
-**Unduh paket aplikasi di [GitHub Releases](https://github.com/Nabil-Aufa/composta/releases/latest).** Paket tidak
-memerlukan .NET SDK, cukup PostgreSQL.
+Paket siap pakai (`Composta-Windows.zip` berisi `Composta.exe`) **tidak dipublikasikan di repository ini**. Paket
+dibagikan langsung melalui pengumpulan tugas karena berisi konfigurasi koneksi ke database online (Supabase) dan API
+key cuaca. Pengguna paket tidak perlu menginstal .NET maupun PostgreSQL: cukup ekstrak, jalankan `Composta.exe`, lalu
+masuk dengan akun demo atau buat akun baru lewat **Daftar akun baru**.
 
-| Sistem operasi | Isi paket |
-|---|---|
-| Windows | `Composta.exe`, `setup-database.bat`, `composta_postgres.sql`, `PANDUAN.md` |
-| macOS (Apple Silicon) | `Composta`, `setup-database.command`, `composta_postgres.sql`, `PANDUAN.md` |
+| Email | Password | Isi |
+|---|---|---|
+| `nabil@composta.id` | `composta123` | Data demo lengkap: 4 batch, jadwal terlambat, 4 badge |
+| `demo@composta.id` | `demo1234` | Satu batch aktif dan satu badge |
 
-1. Install [PostgreSQL](https://www.postgresql.org/download/) dan catat password user `postgres`.
-2. Unduh dan ekstrak `Composta-Windows.zip` atau `Composta-macOS.zip` dari
-   [Releases](https://github.com/Nabil-Aufa/composta/releases/latest).
-3. Jalankan `setup-database.bat` (Windows) atau `./setup-database.command` (macOS). Skrip membuat database
-   `composta` beserta tabel, fungsi, dan data demo.
-4. Jalankan `Composta.exe` (Windows) atau `./Composta` (macOS), lalu pilih profil **Nabil Aufa Danaputra** untuk data
-   demo lengkap.
+Untuk mencoba aplikasi tanpa paket tersebut, lihat [Video Demo](#video-demo) atau jalankan dari source code dengan
+database lokal sendiri ([Menjalankan dari Source Code](#menjalankan-dari-source-code)).
 
 Panduan lengkap instalasi, konfigurasi database dan API key, cara penggunaan, serta solusi masalah umum ada di
 [docs/panduan-instalasi.md](docs/panduan-instalasi.md).
 
-Untuk membuat paket sendiri dari source code:
+Untuk membuat paket dari source code (khusus tim, membutuhkan connection string `composta_app` dan API key):
 
 ```bash
-./scripts/build-release.sh
+COMPOSTA_APP_DB="<connection string composta_app>" COMPOSTA_WEATHER_KEY="<api key>" ./scripts/build-release.sh
 ```
 
-Hasilnya ada di folder `dist/` (tidak ikut di-commit): `Composta-Windows.zip` dan `Composta-macOS.zip`.
+Hasilnya ada di folder `dist/` (tidak ikut di-commit): `Composta-Windows.zip` dan `Composta-macOS.zip`. Tanpa kedua
+variabel tersebut, paket memakai database lokal dan cuaca simulasi.
 
 ## Menjalankan dari Source Code
 
 ### Prasyarat
 - [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
 - [PostgreSQL](https://www.postgresql.org/download/) (diuji dengan versi 16 dan 18) dan pgAdmin4 atau `psql`
+
+Saat dijalankan dari source code, aplikasi memakai database lokal milik masing-masing, bukan database online tim.
 
 ### 1. Menyiapkan database
 Jalankan `scripts/setup-database.command` (macOS) atau `scripts\setup-database.bat` (Windows), atau secara manual:
@@ -119,7 +119,7 @@ cd src/CompostaUI
 dotnet run
 ```
 
-Pilih profil **Nabil Aufa Danaputra** untuk melihat data demo lengkap.
+Masuk dengan `nabil@composta.id` / `composta123` untuk melihat data demo lengkap.
 
 ## Menjalankan Test
 
@@ -180,10 +180,11 @@ Beberapa hal berbeda dari proposal awal:
 | WPF | **Avalonia** | WPF hanya berjalan di Windows, sedangkan pengembangan juga dilakukan di macOS. Avalonia memakai XAML yang hampir sama dengan WPF dan berjalan di Windows, macOS, dan Linux. Model dan service di `src/Composta` dipakai bersama tanpa perubahan. |
 | SQLite | **PostgreSQL** | Mengikuti materi praktikum (stored function `st_*`, pgAdmin4), tipe data dan constraint ditegakkan ketat oleh database, dan mendukung banyak user. |
 | MVVM | **MVVM dengan CommunityToolkit.Mvvm** | View (`.axaml`) hanya berisi tampilan, logika ada di ViewModel sehingga dapat diuji tanpa membuka jendela. ViewModel tidak bergantung pada Avalonia, sehingga dapat dipakai ulang jika suatu saat pindah ke WPF. |
-| Login pengguna | **Pilih profil tanpa password** | Composta dirancang untuk satu perangkat yang dipakai bersama, misalnya satu rumah tangga atau satu kebun. Profil dipakai untuk memisahkan batch dan dampak CO2e tiap orang, bukan untuk melindungi data rahasia. Jika aplikasi dipakai lintas perangkat, perlu ditambah autentikasi dengan password yang di-hash. |
+| Login pengguna | **Email dan password, diperiksa di database dengan bcrypt dan token sesi** | Database dipakai bersama secara online, sehingga setiap akun perlu dilindungi. Password di-hash dengan bcrypt (`pgcrypto`) dan dicocokkan di dalam database, sehingga hash tidak pernah dikirim ke aplikasi. Login menghasilkan token sesi acak (berlaku 12 jam, dihapus saat logout); setiap fungsi `st_*` menentukan pemilik data dari token itu, bukan dari ID yang dikirim aplikasi. Akun dikunci 15 menit setelah 5 kali salah password, kecuali dua akun demo yang password-nya memang dipublikasikan (kolom `is_demo`). Email divalidasi formatnya tetapi tidak diverifikasi, karena aplikasi tidak memakai layanan pengiriman email. |
 | Faktor CO2e "data IPCC/EPA" | **EPA WARM versi 16** | Faktor tiap kategori dihitung dari selisih emisi TPA dan pengomposan di WARM, lengkap dengan sumber dan asumsinya. |
-| Kredensial database | **Connection string lewat `COMPOSTA_DB`** | Nilai bawaan `postgres/postgres` hanya untuk pengembangan lokal. Di perangkat lain, kredensial diatur lewat environment variable, bukan diubah di kode. |
-| Instalasi | **Paket self-contained dan skrip setup database** | Pengguna cukup menginstal PostgreSQL. Aplikasi sudah membawa runtime .NET, dan database disiapkan dengan satu skrip. |
+| Kredensial database | **`COMPOSTA_DB`, lalu `composta-db.txt`, lalu database lokal** | Connection string database online ditulis ke `composta-db.txt` saat membuat paket rilis dan tidak disimpan di repository. Paket memakai user `composta_app` dengan hak minimum: hanya boleh menjalankan fungsi `st_*` (dibuat `SECURITY DEFINER`), tanpa akses langsung ke tabel, dan setiap fungsi menolak permintaan tanpa token sesi yang valid. Walaupun kredensial ini dibaca dari paket, yang bisa dilakukan hanya sebatas yang bisa dilakukan lewat aplikasi: mendaftar akun dan mengelola data milik sendiri. Nilai bawaan `postgres/postgres` hanya untuk pengembangan lokal. |
+| Database | **PostgreSQL online di Supabase** | Sesuai ketentuan pengumpulan, database bukan database lokal. Pengguna tidak perlu menginstal PostgreSQL, dan akun yang sama bisa dipakai dari komputer mana pun. Row Level Security diaktifkan agar tabel tidak terbuka lewat API publik Supabase. |
+| Instalasi | **Paket self-contained** | Aplikasi sudah membawa runtime .NET, jadi cukup diekstrak lalu dijalankan. |
 
 ## Struktur Repository
 

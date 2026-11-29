@@ -22,6 +22,16 @@ namespace Composta.Data
         {
             NpgsqlConnection conn = new NpgsqlConnection(_connstring);
             conn.Open();
+
+            string? token = DatabaseSession.Token;
+            if (!string.IsNullOrEmpty(token))
+            {
+                using NpgsqlCommand cmd = new NpgsqlCommand("SELECT set_config(:_name, :_token, FALSE)", conn);
+                cmd.Parameters.AddWithValue("_name", DatabaseSession.SettingName);
+                cmd.Parameters.AddWithValue("_token", token);
+                cmd.ExecuteNonQuery();
+            }
+
             return conn;
         }
 

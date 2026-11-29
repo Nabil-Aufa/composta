@@ -1,7 +1,5 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Composta.Models;
 using Composta.Services;
 
 namespace Composta.ViewModels
@@ -12,31 +10,26 @@ namespace Composta.ViewModels
         private bool _isClosed;
 
         [ObservableProperty]
-        [NotifyCanExecuteChangedFor(nameof(LoginCommand))]
-        private User? _selectedUser;
-
-        [ObservableProperty]
         private string _name = string.Empty;
 
         [ObservableProperty]
         private string _email = string.Empty;
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(IsSelectProfileView))]
-        [NotifyPropertyChangedFor(nameof(IsCreateProfileView))]
+        private string _password = string.Empty;
+
+        [ObservableProperty]
+        private string _confirmPassword = string.Empty;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsLoginView))]
+        [NotifyPropertyChangedFor(nameof(IsRegisterView))]
         private int _selectedTabIndex;
 
         [ObservableProperty]
-        [NotifyCanExecuteChangedFor(nameof(LoadUsersCommand))]
         [NotifyCanExecuteChangedFor(nameof(LoginCommand))]
         [NotifyCanExecuteChangedFor(nameof(RegisterCommand))]
         private bool _isBusy;
-
-        [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(HasNoUsers))]
-        [NotifyCanExecuteChangedFor(nameof(LoginCommand))]
-        [NotifyCanExecuteChangedFor(nameof(RegisterCommand))]
-        private bool _hasLoadedUsers;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasError))]
@@ -51,102 +44,82 @@ namespace Composta.ViewModels
             _session = session ?? throw new ArgumentNullException(nameof(session));
         }
 
-        public ObservableCollection<User> Users { get; } = new ObservableCollection<User>();
-        public bool HasNoUsers => HasLoadedUsers && Users.Count == 0;
         public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
         public bool HasNotice => !string.IsNullOrEmpty(NoticeMessage);
-        public bool IsSelectProfileView => SelectedTabIndex == 0;
-        public bool IsCreateProfileView => SelectedTabIndex == 1;
+        public bool IsLoginView => SelectedTabIndex == 0;
+        public bool IsRegisterView => SelectedTabIndex == 1;
         public event Action? LoginSucceeded;
 
         public void Deactivate() => _isClosed = true;
 
-        private bool CanLoadUsers() => !IsBusy && !_isClosed;
-        private bool CanLogin() => CanLoadUsers() && HasLoadedUsers && SelectedUser != null;
-        private bool CanRegister() => CanLoadUsers() && HasLoadedUsers;
+        private bool CanSubmit() => !IsBusy && !_isClosed;
 
-        [RelayCommand(CanExecute = nameof(CanLoadUsers))]
-        private async Task LoadUsersAsync()
-        {
-            if (!CanLoadUsers()) return;
-            IsBusy = true;
-            ErrorMessage = string.Empty;
-            NoticeMessage = string.Empty;
-            HasLoadedUsers = false;
-            string? selectedId = SelectedUser?.Id;
-            SelectedUser = null;
-            Users.Clear();
-            try
-            {
-                List<User> users = await _session.GetUsersAsync();
-                if (_isClosed) return;
-                foreach (User user in users) Users.Add(user);
-                SelectedUser = Users.FirstOrDefault(u => u.Id == selectedId);
-                HasLoadedUsers = true;
-                if (Users.Count == 0) SelectedTabIndex = 1;
-            }
-            catch (Exception ex)
-            {
-                ErrorMessage = DatabaseErrorMessage.From(ex, AppData.DatabaseInfo);
-            }
-            finally
-            {
-                OnPropertyChanged(nameof(HasNoUsers));
-                IsBusy = false;
-            }
-        }
-
-        [RelayCommand(CanExecute = nameof(CanLogin))]
+        [RelayCommand(CanExecute = nameof(CanSubmit))]
         private async Task LoginAsync()
         {
-            if (!CanLogin()) return;
-            string userId = SelectedUser!.Id;
+            if (!CanSubmit()) return;
+            NoticeMessage = string.Empty;
+            if (string.IsNullOrWhiteSpace(Email) || string.IsNullOrEmpty(Password))
+            {
+                ErrorMessage = "Email dan password wajib diisi.";
+                return;
+            }
+
+            string email = UserValidator.NormalizeEmail(Email);
+            string password = Password;
             await RunBusyAsync(async () =>
             {
-                await _session.LoginAsync(userId);
+                await _session.LoginAsync(email, password);
+                Password = string.Empty;
                 if (!_isClosed) LoginSucceeded?.Invoke();
             });
         }
 
-        [RelayCommand(CanExecute = nameof(CanRegister))]
+        [RelayCommand(CanExecute = nameof(CanSubmit))]
         private async Task RegisterAsync()
         {
-            if (!CanRegister()) return;
-            ErrorMessage = UserValidator.Validate(Name, Email) ?? string.Empty;
+            if (!CanSubmit()) return;
             NoticeMessage = string.Empty;
+            ErrorMessage = UserValidator.Validate(Name, Email)
+                ?? UserValidator.ValidatePassword(Password, ConfirmPassword)
+                ?? string.Empty;
             if (HasError) return;
 
             string name = Name.Trim();
             string email = UserValidator.NormalizeEmail(Email);
+            string password = Password;
             await RunBusyAsync(async () =>
             {
-                User user = await _session.RegisterUserAsync(name, email);
+                await _session.RegisterUserAsync(name, email, password);
                 if (_isClosed) return;
 
-                Users.Add(user);
-                OnPropertyChanged(nameof(HasNoUsers));
-                SelectedUser = user;
                 Name = string.Empty;
-                Email = string.Empty;
+                Email = email;
+                ConfirmPassword = string.Empty;
                 SelectedTabIndex = 0;
-                NoticeMessage = "Profil berhasil dibuat dan tersedia pada daftar profil.";
-                await _session.LoginAsync(user.Id);
+                NoticeMessage = "Akun berhasil dibuat. Silakan masuk dengan email dan password tersebut.";
+                await _session.LoginAsync(email, password);
+                Password = string.Empty;
                 if (!_isClosed) LoginSucceeded?.Invoke();
             });
         }
 
         [RelayCommand]
-        private void ShowCreateProfile()
+        private void ShowRegister()
         {
             ErrorMessage = string.Empty;
             NoticeMessage = string.Empty;
+            Password = string.Empty;
+            ConfirmPassword = string.Empty;
             SelectedTabIndex = 1;
         }
 
         [RelayCommand]
-        private void ShowSelectProfile()
+        private void ShowLogin()
         {
             ErrorMessage = string.Empty;
+            Password = string.Empty;
+            ConfirmPassword = string.Empty;
             SelectedTabIndex = 0;
         }
 
@@ -160,7 +133,7 @@ namespace Composta.ViewModels
             }
             catch (Exception ex)
             {
-                ErrorMessage = ex is ArgumentException
+                ErrorMessage = ex is ArgumentException or UnauthorizedAccessException
                     ? ex.Message
                     : DatabaseErrorMessage.From(ex, AppData.DatabaseInfo);
             }

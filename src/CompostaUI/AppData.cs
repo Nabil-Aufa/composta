@@ -10,13 +10,16 @@ namespace Composta
     public static class AppData
     {
         public const string Location = "Yogyakarta";
+        public const string InvalidCredentialsMessage = "Email atau password salah.";
 
         private const string DefaultConnstring =
             "Host=localhost;Port=5432;Username=postgres;Password=postgres;Database=composta";
 
         static AppData()
         {
-            Connstring = Environment.GetEnvironmentVariable("COMPOSTA_DB") ?? DefaultConnstring;
+            Connstring = ResolveConnstring(
+                Environment.GetEnvironmentVariable("COMPOSTA_DB"),
+                Path.Combine(AppContext.BaseDirectory, ConnectionFileName));
 
             UserRepository = new UserRepository(Connstring);
             CategoryRepository = new WasteCategoryRepository(Connstring);
@@ -24,7 +27,9 @@ namespace Composta
             ScheduleRepository = new MaintenanceScheduleRepository(Connstring);
             BadgeRepository = new BadgeRepository(Connstring);
 
-            string? weatherKey = Environment.GetEnvironmentVariable("COMPOSTA_WEATHER_KEY");
+            string? weatherKey = ReadSetting(
+                Environment.GetEnvironmentVariable("COMPOSTA_WEATHER_KEY"),
+                Path.Combine(AppContext.BaseDirectory, WeatherKeyFileName));
             WeatherService = CreateWeatherService(weatherKey);
             CarbonCalculator = new CarbonCalculatorService();
             Advisor = new CompostAdvisorService(WeatherService);
@@ -34,7 +39,34 @@ namespace Composta
             Categories = new List<WasteCategory>();
         }
 
+        public const string ConnectionFileName = "composta-db.txt";
+        public const string WeatherKeyFileName = "composta-weather.txt";
+
         public static string Connstring { get; }
+
+        public static string ResolveConnstring(string? environmentValue, string connectionFilePath)
+        {
+            return ReadSetting(environmentValue, connectionFilePath) ?? DefaultConnstring;
+        }
+
+        public static string? ReadSetting(string? environmentValue, string settingFilePath)
+        {
+            if (!string.IsNullOrWhiteSpace(environmentValue))
+            {
+                return environmentValue.Trim();
+            }
+
+            if (File.Exists(settingFilePath))
+            {
+                string fileValue = File.ReadAllText(settingFilePath).Trim();
+                if (fileValue.Length > 0)
+                {
+                    return fileValue;
+                }
+            }
+
+            return null;
+        }
 
         public static UserRepository UserRepository { get; }
         public static WasteCategoryRepository CategoryRepository { get; }
@@ -65,34 +97,66 @@ namespace Composta
         {
             if (!IsLoggedIn)
             {
-                throw new InvalidOperationException("Belum ada profil yang masuk. Pilih profil terlebih dahulu.");
+                throw new InvalidOperationException("Belum ada pengguna yang masuk. Silakan masuk terlebih dahulu.");
             }
 
             Login(CurrentUser.Id);
         }
 
-        public static List<User> GetUsers()
+        public static User RegisterUser(string name, string email, string password)
         {
-            return UserRepository.GetAll();
-        }
-
-        public static User RegisterUser(string name, string email)
-        {
-            string? error = UserValidator.Validate(name, email);
+            string? error = UserValidator.Validate(name, email) ?? UserValidator.ValidatePassword(password, password);
             if (error != null)
             {
                 throw new ArgumentException(error);
             }
 
             string normalizedEmail = UserValidator.NormalizeEmail(email);
-            if (UserRepository.GetByEmail(normalizedEmail) != null)
+            User user = new User(name.Trim(), normalizedEmail);
+            try
             {
-                throw new InvalidOperationException("Email " + normalizedEmail + " sudah terdaftar.");
+                UserRepository.Add(user, password);
+            }
+            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+            {
+                throw new InvalidOperationException("Email " + normalizedEmail + " sudah terdaftar.", ex);
             }
 
-            User user = new User(name.Trim(), normalizedEmail);
-            UserRepository.Add(user);
             return user;
+        }
+
+        public static void LoginWithPassword(string email, string password)
+        {
+            string normalizedEmail = UserValidator.NormalizeEmail(email ?? string.Empty);
+            DatabaseSession.Token = null;
+
+            string? token;
+            try
+            {
+                token = UserRepository.Login(normalizedEmail, password ?? string.Empty);
+            }
+            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.InvalidAuthorizationSpecification)
+            {
+                throw new UnauthorizedAccessException(ex.MessageText, ex);
+            }
+
+            if (token == null)
+            {
+                throw new UnauthorizedAccessException(InvalidCredentialsMessage);
+            }
+
+            DatabaseSession.Token = token;
+            try
+            {
+                User user = UserRepository.GetCurrent()
+                    ?? throw new UnauthorizedAccessException(InvalidCredentialsMessage);
+                Login(user.Id);
+            }
+            catch
+            {
+                DatabaseSession.Token = null;
+                throw;
+            }
         }
 
         public static void Login(string userId)
@@ -134,6 +198,18 @@ namespace Composta
 
         public static void Logout()
         {
+            if (DatabaseSession.Token != null)
+            {
+                try
+                {
+                    UserRepository.Logout();
+                }
+                catch (Exception ex) when (ex is NpgsqlException or InvalidOperationException or TimeoutException)
+                {
+                }
+                DatabaseSession.Token = null;
+            }
+
             CurrentUser = new User();
             IsLoggedIn = false;
             CachedMaturityDays = CompostAdvisorService.DefaultMaturityDays;
@@ -154,7 +230,7 @@ namespace Composta
             {
                 return new OfflineWeatherService();
             }
-            return new OpenWeatherMapService(apiKey.Trim());
+            return new CachedWeatherService(new OpenWeatherMapService(apiKey.Trim()));
         }
 
         public static void CreateBatchWithDefaultSchedules(CompostBatch batch)

@@ -29,7 +29,6 @@ namespace Composta
             LoginWindow window = new LoginWindow();
             LoginViewModel viewModel = new LoginViewModel(new UserSessionService());
             window.DataContext = viewModel;
-            window.Opened += async (sender, e) => await viewModel.LoadUsersCommand.ExecuteAsync(null);
             window.Closed += (sender, e) => viewModel.Deactivate();
             viewModel.LoginSucceeded += () => ReplaceWindow(desktop, CreateDashboardWindow(desktop));
             return window;

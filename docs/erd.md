@@ -14,6 +14,7 @@ dan tidak memiliki identitas (`id`).
 | Entitas | Asal class | Keterangan |
 |---|---|---|
 | `users` | `User` | Pengguna aplikasi (rumah tangga / petani urban). |
+| `sessions` | - | Token sesi login aktif. Tidak punya class karena hanya dipakai fungsi database untuk menentukan pemilik data. |
 | `badges` | `Badge` | Master data lencana gamifikasi beserta kriterianya. |
 | `user_badges` | `UserBadge` | Tabel penghubung lencana yang sudah diraih pengguna. |
 | `compost_batches` | `CompostBatch` | Satu wadah/proses pengomposan milik pengguna. |
@@ -30,6 +31,7 @@ Notasi yang dipakai adalah crow's foot: `||` = tepat satu (mandatory one), `o|` 
 | Relasi | Kardinalitas | Penjelasan |
 |---|---|---|
 | `users` → `compost_batches` | One (mandatory) to Many (optional) | Satu pengguna dapat memiliki nol atau banyak batch kompos, tetapi setiap batch wajib dimiliki tepat satu pengguna (`compost_batches.user_id`). Sesuai asosiasi *owns* `User 1 — 0..* CompostBatch`. |
+| `users` → `sessions` | One (mandatory) to Many (optional) | Satu pengguna dapat memiliki beberapa sesi login (misalnya di dua komputer). Setiap sesi milik tepat satu pengguna dan ikut terhapus bila pengguna dihapus. |
 | `users` ↔ `badges` melalui `user_badges` | Many to Many | Satu pengguna dapat meraih banyak lencana dan satu lencana dapat diraih banyak pengguna. Relasi M:N dipecah menjadi dua relasi 1:N dengan tabel `user_badges` yang menyimpan `user_id`, `badge_id`, dan waktu diraih (`earned_at`). PK gabungan `(user_id, badge_id)` mencegah lencana yang sama tercatat dua kali untuk satu pengguna. |
 | `compost_batches` → `waste_items` | One (mandatory) to Many (optional) | Satu batch berisi banyak item sampah, dan setiap item wajib berada di satu batch (`waste_items.batch_id`). Ini adalah relasi komposisi pada class diagram, sehingga item ikut terhapus bila batch dihapus (`ON DELETE CASCADE`). Di class diagram kardinalitasnya `1..*`, tetapi di database dibuat `0..*` karena batch baru dibuat dulu sebelum item ditambahkan. |
 | `waste_categories` → `waste_items` | One (optional) to Many (optional) | Satu kategori dapat dipakai banyak item. `category_id` boleh `NULL` karena di kode `WasteItem.Category` bertipe nullable (`WasteCategory?`) dan ditampilkan sebagai "Tanpa kategori". |
@@ -73,7 +75,20 @@ disimpan.
 | `id` | VARCHAR(36) | PK | GUID string 36 karakter. |
 | `name` | VARCHAR(100) | | Nama lengkap orang Indonesia umumnya < 100 karakter. |
 | `email` | VARCHAR(255) | UNIQUE | Batas praktis panjang alamat email; unik agar satu email satu akun. |
+| `password_hash` | VARCHAR(200) | | Hash bcrypt (60 karakter) dari `pgcrypto`; diberi ruang jika algoritma diganti. Tidak pernah dikirim ke aplikasi. |
+| `failed_logins` | INTEGER | | Jumlah percobaan password salah berturut-turut; akun dikunci pada percobaan ke-5. |
+| `locked_until` | TIMESTAMP | | Akhir masa kunci akun (15 menit); `NULL` bila tidak dikunci. |
+| `is_demo` | BOOLEAN | | Penanda akun demo yang password-nya dipublikasikan; akun ini tidak pernah dikunci agar demo dan penilaian tidak terganggu. |
 | `joined_at` | TIMESTAMP | | Waktu pendaftaran pengguna. |
+
+### `sessions`
+
+| Atribut | Tipe | Key | Alasan tipe & besaran |
+|---|---|---|---|
+| `token_hash` | VARCHAR(64) | PK | SHA-256 heksadesimal dari token sesi. Token asli hanya dipegang aplikasi, sehingga isi tabel tidak bisa dipakai untuk masuk. |
+| `user_id` | VARCHAR(36) | FK → `users.id` | Pemilik sesi. |
+| `created_at` | TIMESTAMP | | Waktu login. |
+| `expires_at` | TIMESTAMP | | Batas berlaku sesi (12 jam setelah login). |
 
 ### `badges`
 

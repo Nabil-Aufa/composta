@@ -95,9 +95,12 @@ Gunakan properti `bool` di ViewModel dan style class di `App.axaml`, bukan warna
 - Panel kanan bisa digulir agar rekomendasi tetap dapat dibaca pada jendela kecil.
 
 ### Integrasi backend cuaca (#6)
-`AppData.WeatherService` membaca environment variable `COMPOSTA_WEATHER_KEY`.
-- Jika `COMPOSTA_WEATHER_KEY` terisi, aplikasi memakai `OpenWeatherMapService` (`src/Composta/Services/OpenWeatherMapService.cs`, di-link melalui `CompostaUI.csproj`) untuk mengambil cuaca aktual dari OpenWeatherMap API (default lokasi `Yogyakarta`).
-- Jika `COMPOSTA_WEATHER_KEY` kosong/tidak diatur, aplikasi otomatis memakai `OfflineWeatherService` tanpa error.
+`AppData.WeatherService` membaca API key dari environment variable `COMPOSTA_WEATHER_KEY`, atau jika kosong dari file
+`composta-weather.txt` di folder aplikasi (disertakan di paket rilis, tidak ada di repository).
+- Jika API key tersedia, aplikasi memakai `CachedWeatherService` yang membungkus `OpenWeatherMapService` (`src/Composta/Services/OpenWeatherMapService.cs`, di-link melalui `CompostaUI.csproj`) untuk mengambil cuaca aktual dari OpenWeatherMap API (default lokasi `Yogyakarta`).
+- `CachedWeatherService` menyimpan cuaca saat ini dan prakiraan selama 10 menit per lokasi, sehingga kuota API lebih
+  hemat. Kegagalan tidak disimpan, jadi permintaan berikutnya langsung mencoba lagi.
+- Jika API key tidak tersedia, aplikasi otomatis memakai `OfflineWeatherService` tanpa error.
 - Saat menggunakan `OpenWeatherMapService`, pemanggilan `GetCurrentWeather` dijalankan di background dengan batas waktu 10 detik. Jika internet terputus, timeout, atau API key tidak valid, kartu otomatis melakukan fallback ke `OfflineWeatherService` dengan label simulasi.
 
 #### Mengatur API key cuaca (`COMPOSTA_WEATHER_KEY`)
@@ -131,22 +134,26 @@ kosong untuk melihat validasi. Pilih batch berbeda lalu refresh, dan kecilkan je
 scroll panel kanan. Setelah #6 tersedia, ulangi dengan API aktif serta koneksi internet terputus.
 
 
-## Pilih user, buat profil, dan logout (#11)
-Saat aplikasi dibuka, `LoginWindow` muncul lebih dulu. Pilih profil tersimpan lalu tekan **Masuk**,
-atau buka tab **Buat profil** untuk memasukkan nama dan email. Tidak ada profil yang dipilih atau
-login otomatis oleh layar ini. Jika tabel user kosong, tab Buat profil dibuka otomatis.
+## Masuk, daftar akun, dan logout (#11)
+Saat aplikasi dibuka, `LoginWindow` menampilkan tab **Masuk** (email dan password). Akun baru dibuat di tab
+**Daftar akun baru** (nama, email, password minimal 8 karakter, dan ulangi password); setelah berhasil, pengguna
+langsung masuk. Daftar pengguna tidak pernah ditampilkan karena database dipakai bersama secara online.
 
-Form memakai `UserValidator` dari backend #5 untuk memeriksa nama/email kosong, batas panjang,
-dan format email. Email dinormalisasi dengan aturan backend. Email yang sudah terdaftar ditolak.
-Saat database gagal dihubungi, pesan kesalahan ditampilkan di layar; tombol **Muat ulang daftar profil**
-bisa digunakan setelah koneksi diperbaiki. Form dinonaktifkan selama permintaan berlangsung.
+Validasi di aplikasi memakai `UserValidator.Validate` dan `UserValidator.ValidatePassword`. Pemeriksaan password
+dilakukan di database oleh `st_login`, yang membandingkan hash bcrypt (`pgcrypto`) lalu mengembalikan token sesi acak.
+Email tidak terdaftar dan password salah menghasilkan pesan yang sama, "Email atau password salah.". Setelah 5 kali
+salah, akun dikunci 15 menit, kecuali akun demo (`users.is_demo`) yang password-nya dipublikasikan di README. Email yang sudah terdaftar ditolak saat pendaftaran.
+
+Token disimpan di `DatabaseSession.Token` dan dikirim lewat `set_config('composta.session', ...)` setiap kali
+repository membuka koneksi. Semua fungsi `st_*` menentukan pemilik data dari token tersebut melalui
+`st_session_user()`, sehingga satu akun tidak bisa membaca atau mengubah data akun lain walaupun aplikasi mengirim ID
+lain. Token berlaku 12 jam.
 
 Setelah berhasil masuk, dashboard memakai user aktif melalui `AppData.Login`/`AppData.Load`.
 Header menampilkan namanya. **Profil Saya** membuka ringkasan nama, email, tanggal bergabung,
 total sampah, estimasi CO2e, serta jumlah seluruh batch (termasuk yang sudah dipanen).
 Perhitungan memakai `CarbonCalculatorService` yang sama dengan dashboard.
-**Ganti user / Keluar** mengosongkan sesi dan dashboard lama, lalu kembali ke layar pilih profil.
-Menutup layar pilih profil menutup aplikasi; tidak ada fallback login ke user pertama pada alur startup UI.
+**Ganti pengguna** memanggil `st_logout` untuk menghapus token, mengosongkan dashboard, lalu kembali ke layar masuk.
 
 ## Koleksi badge (#12)
 Jendela Profil menampilkan semua badge dari tabel `badges` (dimuat lewat `AppData.GetUserBadges()` di background).
@@ -157,28 +164,35 @@ profil tetap terbuka dan menampilkan pesan kesalahan di bagian koleksi. Pop-up b
 buat batch, atau panen berasal dari #8.
 
 ### Struktur dan integrasi
-- `LoginViewModel` berisi pilihan user, form profil, validasi, status proses/error, dan command.
+- `LoginViewModel` berisi form masuk dan daftar, validasi, status proses/error, dan command.
 - `IUserSessionService`/`UserSessionService` memanggil backend `AppData` di background agar UI tetap responsif.
 - `ProfileViewModel` menyiapkan ringkasan khusus user aktif; `DialogService.ShowProfileAsync` membuka jendelanya.
 - `App.axaml.cs` mengatur perpindahan jendela setelah `LoginSucceeded` atau `LogoutRequested`.
   Code-behind setiap View tetap hanya `InitializeComponent()`.
-- Jika profil sudah tersimpan tetapi login gagal, profil tersebut tetap tersedia/dipilih untuk mencoba
-  Masuk kembali tanpa membuat duplikat. Jendela login yang sudah ditutup tidak membuka dashboard dari hasil terlambat.
-- Alur ini merupakan pemilihan profil lokal sesuai #11; tidak menambahkan autentikasi dengan kata sandi.
-- Tidak ada perubahan skema SQL pada issue ini. Backend user/skema dari PR #20 harus sudah tersedia.
+- Jika akun sudah tersimpan tetapi login otomatis setelah daftar gagal, layar kembali ke tab Masuk dengan email terisi
+  sehingga pengguna bisa mencoba lagi tanpa membuat duplikat. Jendela login yang sudah ditutup tidak membuka dashboard
+  dari hasil terlambat.
+- Skema terkait: kolom `password_hash`, `failed_logins`, `locked_until` di `users`, tabel `sessions`, serta fungsi
+  `st_login`, `st_logout`, `st_session_user`, dan `st_can_access_batch`.
 
 ### Pengujian login dan profil
 Dari root repo:
 ```bash
 dotnet test tests/CompostaUI.Tests/CompostaUI.Tests.csproj --filter "FullyQualifiedName~LoginViewModelTests|FullyQualifiedName~ProfileViewModelTests"
 ```
-Tes tersebut tidak memerlukan database. Dua tes pada `LoginIntegrationTests` memerlukan database
+Tes tersebut tidak memerlukan database. Tes pada `LoginIntegrationTests`, `UserSessionTests`, dan
+`SessionSecurityTests` memerlukan database
 `COMPOSTA_TEST_DB`, mengikuti pengamanan fixture test yang sudah ada. Tes integrasi memeriksa
 registrasi dengan PostgreSQL serta pergantian user sampai dashboard dan profil; jalankan dengan:
 ```bash
 dotnet test tests/CompostaUI.Tests/CompostaUI.Tests.csproj --filter FullyQualifiedName~LoginIntegrationTests
 ```
 
-Cek manual setelah database siap: buka aplikasi, pilih Nabil, buka Profil Saya, lalu Ganti user / Keluar
-untuk memilih user kedua dan pastikan batch/ringkasan berubah. Buat profil baru dan pastikan dashboard
-berisi nol batch. Uji nama/email kosong, format email salah, email duplikat, serta muat ulang saat database mati.
+`SessionSecurityTests` membuat role klien `composta_client_test` di server lokal untuk meniru `composta_app`, lalu
+memeriksa bahwa koneksi tanpa token ditolak, token satu akun tidak bisa mengakses data akun lain, tabel dan hash
+password tidak bisa dibaca, token palsu atau kedaluwarsa ditolak, dan akun terkunci setelah 5 kali salah password.
+
+Cek manual setelah database siap: masuk dengan `nabil@composta.id` / `composta123`, buka Profil Saya, lalu Ganti
+pengguna dan masuk dengan `demo@composta.id` / `demo1234`; pastikan batch dan ringkasan berubah. Daftar akun baru dan
+pastikan dashboard berisi nol batch. Uji password salah, email kosong, format email salah, password kurang dari 8
+karakter, konfirmasi password berbeda, dan email duplikat.

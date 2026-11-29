@@ -32,7 +32,7 @@ namespace Composta.UITests
             RequireDatabase();
 
             InvalidOperationException error = Assert.Throws<InvalidOperationException>(AppData.Load);
-            Assert.Contains("Pilih profil", error.Message);
+            Assert.Contains("Silakan masuk", error.Message);
             Assert.False(AppData.IsLoggedIn);
 
             AppData.Login(DatabaseFixture.DemoUserId);
@@ -53,17 +53,48 @@ namespace Composta.UITests
         }
 
         [SkippableFact]
-        public void RegisterUser_SavesNormalizedUser_ThatCanLogin()
+        public void LoginWithPassword_DemoAccounts_LoadOwnData()
         {
             RequireDatabase();
 
-            User user = AppData.RegisterUser("  Gilbert  ", "  Gilbert@Composta.ID ");
-            AppData.Login(user.Id);
+            AppData.LoginWithPassword("  NABIL@composta.id ", "composta123");
+            Assert.Equal(DatabaseFixture.NabilId, AppData.CurrentUser.Id);
+            Assert.Equal(4, AppData.CurrentUser.Batches.Count);
 
+            AppData.LoginWithPassword("demo@composta.id", "demo1234");
+            Assert.Equal(DatabaseFixture.DemoUserId, AppData.CurrentUser.Id);
+        }
+
+        [SkippableTheory]
+        [InlineData("nabil@composta.id", "salah1234")]
+        [InlineData("nabil@composta.id", "")]
+        [InlineData("tidak-ada@composta.id", "composta123")]
+        public void LoginWithPassword_WrongCredentials_IsRejectedWithSameMessage(string email, string password)
+        {
+            RequireDatabase();
+
+            UnauthorizedAccessException ex = Assert.Throws<UnauthorizedAccessException>(
+                () => AppData.LoginWithPassword(email, password));
+
+            Assert.Equal(AppData.InvalidCredentialsMessage, ex.Message);
+            Assert.False(AppData.IsLoggedIn);
+        }
+
+        [SkippableFact]
+        public void RegisterUser_StoresHashedPassword_ThatCanLogin()
+        {
+            RequireDatabase();
+
+            User user = AppData.RegisterUser("  Gilbert  ", "  Gilbert@Composta.ID ", "rahasia123");
+            AppData.LoginWithPassword("gilbert@composta.id", "rahasia123");
+
+            Assert.Equal(user.Id, AppData.CurrentUser.Id);
             Assert.Equal("Gilbert", AppData.CurrentUser.Name);
             Assert.Equal("gilbert@composta.id", AppData.CurrentUser.Email);
             Assert.Empty(AppData.CurrentUser.Batches);
-            Assert.Equal(3, AppData.GetUsers().Count);
+            Assert.Equal(3, Db.Count("SELECT COUNT(*) FROM users"));
+            Assert.Equal(0, Db.Count("SELECT COUNT(*) FROM users WHERE password_hash LIKE '%rahasia123%'"));
+            Assert.Equal(1, Db.Count("SELECT COUNT(*) FROM users WHERE email = 'gilbert@composta.id' AND password_hash LIKE '$2a$10$%'"));
         }
 
         [SkippableFact]
@@ -72,10 +103,10 @@ namespace Composta.UITests
             RequireDatabase();
 
             InvalidOperationException ex = Assert.Throws<InvalidOperationException>(
-                () => AppData.RegisterUser("Nabil Lagi", "NABIL@composta.id"));
+                () => AppData.RegisterUser("Nabil Lagi", "NABIL@composta.id", "rahasia123"));
 
             Assert.Contains("sudah terdaftar", ex.Message);
-            Assert.Equal(2, AppData.GetUsers().Count);
+            Assert.Equal(2, Db.Count("SELECT COUNT(*) FROM users"));
         }
 
         [SkippableFact]
@@ -83,9 +114,10 @@ namespace Composta.UITests
         {
             RequireDatabase();
 
-            Assert.Throws<ArgumentException>(() => AppData.RegisterUser("", "a@b.com"));
-            Assert.Throws<ArgumentException>(() => AppData.RegisterUser("Nama", "bukan-email"));
-            Assert.Equal(2, AppData.GetUsers().Count);
+            Assert.Throws<ArgumentException>(() => AppData.RegisterUser("", "a@b.com", "rahasia123"));
+            Assert.Throws<ArgumentException>(() => AppData.RegisterUser("Nama", "bukan-email", "rahasia123"));
+            Assert.Throws<ArgumentException>(() => AppData.RegisterUser("Nama", "a@b.com", "pendek"));
+            Assert.Equal(2, Db.Count("SELECT COUNT(*) FROM users"));
         }
 
         [SkippableFact]

@@ -1,18 +1,19 @@
 # Checklist Uji Manual Sebelum Demo
 
-Jalankan checklist ini pada database yang baru di-reset dengan `src/CompostaUI/Database/composta_postgres.sql`.
+Jalankan checklist ini pada database yang baru di-reset dengan `src/CompostaUI/Database/composta_postgres.sql`,
+memakai paket rilis (database online) atau `dotnet run` (database lokal).
 Centang setiap baris yang hasilnya sesuai.
 
 ## Persiapan
 - [ ] `dotnet test tests/Composta.Tests` lolos semua
 - [ ] `dotnet test tests/CompostaUI.Tests` lolos semua dengan `COMPOSTA_TEST_DB` aktif (tidak ada yang skipped)
 - [ ] Database `composta` di-reset dengan `composta_postgres.sql`
-- [ ] Aplikasi dibuka dengan `dotnet run` dari `src/CompostaUI`
+- [ ] Aplikasi dibuka dari paket rilis (`Composta.exe`) atau dengan `dotnet run` dari `src/CompostaUI`
 
 ## Login dan Dashboard
 | No | Langkah | Hasil yang diharapkan | OK |
 |---|---|---|---|
-| 1 | Buka aplikasi, pilih "Nabil Aufa Danaputra", klik "Masuk ke profil" | Jendela "Composta - Pilih Pengguna" tampil lebih dulu; setelah masuk muncul pengingat jadwal perawatan yang terlambat, lalu dashboard dengan sapaan "Halo, Nabil Aufa Danaputra!", status "Terhubung ke PostgreSQL", 4 batch tampil | [ ] |
+| 1 | Buka aplikasi, isi `nabil@composta.id` / `composta123`, klik "Masuk" | Jendela "Composta - Masuk" tampil lebih dulu tanpa daftar pengguna; setelah masuk muncul pengingat jadwal perawatan yang terlambat, lalu dashboard dengan sapaan "Halo, Nabil Aufa Danaputra!", status "Terhubung ke PostgreSQL", 4 batch tampil | [ ] |
 | 2 | Lihat kartu ringkasan | CO2e dicegah 6,13 kg, batch berjalan 3, total sampah 30,5 kg | [ ] |
 | 3 | Lihat daftar batch | Keempat status tampil dengan warna berbeda: Sudah Dipanen, Siap Panen, Pematangan, Aktif | [ ] |
 | 4 | Lihat batch terpilih saat dibuka | Batch 2 (Siap Panen) terpilih, rekomendasi "Kompos sudah matang dan siap dipanen", prioritas tinggi | [ ] |
@@ -43,21 +44,31 @@ Centang setiap baris yang hasilnya sesuai.
 ## Kondisi Gagal
 | No | Langkah | Hasil yang diharapkan | OK |
 |---|---|---|---|
-| 20 | Hentikan server PostgreSQL lalu buka aplikasi | Jendela pilih pengguna menampilkan pesan "Tidak dapat terhubung ke server PostgreSQL", daftar pengguna kosong, aplikasi tidak crash; setelah server dinyalakan, "↻ Muat ulang" menampilkan daftar pengguna lagi | [ ] |
+| 20 | Matikan internet (paket rilis) atau hentikan server PostgreSQL (`dotnet run`), lalu coba masuk | Pesan "Tidak dapat terhubung ke server PostgreSQL" tampil di form masuk, aplikasi tidak crash; setelah koneksi kembali, klik "Masuk" lagi berhasil | [ ] |
 | 21 | Atur `COMPOSTA_DB` ke database yang belum dibuat | Pesan "Database ... belum dibuat" | [ ] |
 | 22 | Jalankan aplikasi pada database dengan skema lama | Pesan "Skema database ... belum sesuai dengan versi aplikasi ini" | [ ] |
-| 23 | Jalankan tanpa `COMPOSTA_WEATHER_KEY`, lalu dengan API key salah atau internet dimatikan, tekan "↻ Muat ulang" pada kartu cuaca | Aplikasi tetap berjalan, kartu cuaca berlabel "simulasi", pesan tidak menampilkan API key, rekomendasi tetap muncul | [ ] |
+| 23 | Jalankan tanpa API key (tanpa `COMPOSTA_WEATHER_KEY` dan tanpa file `composta-weather.txt`), lalu dengan API key salah atau internet dimatikan, tekan "↻ Muat ulang" pada kartu cuaca | Aplikasi tetap berjalan, kartu cuaca berlabel "simulasi", pesan tidak menampilkan API key, rekomendasi tetap muncul | [ ] |
 
 ## Fitur Lanjutan
 | No | Langkah | Hasil yang diharapkan | OK |
 |---|---|---|---|
-| 24 | Buka menu nama pengguna, pilih "Ganti pengguna", lalu buat profil baru di tab "Buat profil baru" | Kembali ke jendela pilih pengguna; profil baru tersimpan dan bisa langsung dipakai masuk dengan dashboard kosong | [ ] |
+| 24 | Buka menu nama pengguna, pilih "Ganti pengguna", lalu buat akun di "Daftar akun baru" | Kembali ke jendela masuk; akun baru tersimpan dan langsung masuk dengan dashboard kosong | [ ] |
 | 25 | Masuk lagi sebagai Nabil, pilih Batch 3, klik "Selesai" pada jadwal yang terlambat | Jadwal tersebut dan jadwal sejenis yang lebih awal ditandai selesai, label "Terlambat" hilang | [ ] |
 | 26 | Klik "Ubah lokasi", isi "Bandung", klik "Muat cuaca" | Judul kartu menjadi "Cuaca · Bandung"; dengan `COMPOSTA_WEATHER_KEY` valid data berlabel waktu pembaruan, tanpa key berlabel simulasi | [ ] |
 | 27 | Klik "+ Batch Baru" | Status menampilkan "Menghitung estimasi panen...", menu "Ganti pengguna" nonaktif sampai proses selesai, konfirmasi menyebut jumlah hari estimasi | [ ] |
 | 28 | Lihat grafik CO2e di dashboard, lalu buka "Lihat profil" | Grafik akumulatif naik sesuai tanggal sampah; total di profil sama dengan kartu CO2e dicegah (6,13 kg) | [ ] |
 | 29 | Masuk sebagai "Pengguna Demo", buka "Lihat profil" | Bagian "Koleksi badge" menampilkan "1 dari 4 badge diperoleh"; "Batch Pertama" berwarna dengan tanggal diperoleh, tiga badge lain abu-abu dengan progres (misalnya "Belum diperoleh • 4 / 10 kg") | [ ] |
 | 30 | Tutup profil, catat sampah 6 kg "Daun Kering & Ranting", lalu buka "Lihat profil" lagi | Muncul pesan "Badge Baru Terbuka!" berisi "10 kg Sampah"; di profil badge itu berwarna dan ringkasan menjadi "2 dari 4 badge diperoleh" | [ ] |
+
+## Login dan Keamanan
+| No | Langkah | Hasil yang diharapkan | OK |
+|---|---|---|---|
+| 31 | Masuk dengan `nabil@composta.id` dan password salah | Pesan "Email atau password salah.", tetap di jendela masuk | [ ] |
+| 32 | Masuk dengan email yang tidak terdaftar | Pesan yang sama: "Email atau password salah." | [ ] |
+| 33 | Di "Daftar akun baru", isi password 7 karakter, lalu isi ulangi password yang berbeda | Pesan "Password minimal 8 karakter." lalu "Konfirmasi password tidak sama." | [ ] |
+| 34 | Daftar dengan email `nabil@composta.id` | Pesan email sudah terdaftar, akun tidak terbuat | [ ] |
+| 35 | Dengan akun buatan sendiri (bukan akun demo), salah password 5 kali lalu masuk dengan password benar | Pesan "Akun dikunci sementara ... Coba lagi dalam 15 menit." | [ ] |
+| 36 | Masuk sebagai Demo, lalu "Ganti pengguna" dan masuk sebagai Nabil | Batch, total sampah, dan badge berganti sesuai akun; data Demo tidak terlihat di akun Nabil | [ ] |
 
 ## Video Demo
 - [ ] Rekam alur: buka aplikasi, lihat rekomendasi tiap batch, buat batch baru, catat sampah, panen, hapus, dan contoh pesan error
