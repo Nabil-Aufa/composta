@@ -4,6 +4,13 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:-$ROOT/dist}"
 DOTNET="${DOTNET:-dotnet}"
 command -v "$DOTNET" >/dev/null || DOTNET="$HOME/.dotnet/dotnet"
+case "$COMPOSTA_APP_DB" in
+    *Port=6543*)
+        echo "COMPOSTA_APP_DB memakai transaction pooler (port 6543). Gunakan session pooler (port 5432) karena token sesi disimpan per koneksi."
+        exit 1
+        ;;
+esac
+
 rm -rf "$OUT"
 
 publish() {
