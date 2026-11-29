@@ -104,28 +104,51 @@ namespace Composta
             }
 
             string normalizedEmail = UserValidator.NormalizeEmail(email);
-            if (UserRepository.GetByEmail(normalizedEmail) != null)
+            User user = new User(name.Trim(), normalizedEmail);
+            try
             {
-                throw new InvalidOperationException("Email " + normalizedEmail + " sudah terdaftar.");
+                UserRepository.Add(user, password);
+            }
+            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+            {
+                throw new InvalidOperationException("Email " + normalizedEmail + " sudah terdaftar.", ex);
             }
 
-            User user = new User(name.Trim(), normalizedEmail);
-            UserRepository.Add(user, PasswordHasher.Hash(password));
             return user;
         }
 
         public static void LoginWithPassword(string email, string password)
         {
             string normalizedEmail = UserValidator.NormalizeEmail(email ?? string.Empty);
-            string? storedHash = UserRepository.GetPasswordHash(normalizedEmail);
-            if (!PasswordHasher.Verify(password ?? string.Empty, storedHash))
+            DatabaseSession.Token = null;
+
+            string? token;
+            try
+            {
+                token = UserRepository.Login(normalizedEmail, password ?? string.Empty);
+            }
+            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.InvalidAuthorizationSpecification)
+            {
+                throw new UnauthorizedAccessException(ex.MessageText, ex);
+            }
+
+            if (token == null)
             {
                 throw new UnauthorizedAccessException(InvalidCredentialsMessage);
             }
 
-            User user = UserRepository.GetByEmail(normalizedEmail)
-                ?? throw new UnauthorizedAccessException(InvalidCredentialsMessage);
-            Login(user.Id);
+            DatabaseSession.Token = token;
+            try
+            {
+                User user = UserRepository.GetCurrent()
+                    ?? throw new UnauthorizedAccessException(InvalidCredentialsMessage);
+                Login(user.Id);
+            }
+            catch
+            {
+                DatabaseSession.Token = null;
+                throw;
+            }
         }
 
         public static void Login(string userId)
@@ -167,6 +190,18 @@ namespace Composta
 
         public static void Logout()
         {
+            if (DatabaseSession.Token != null)
+            {
+                try
+                {
+                    UserRepository.Logout();
+                }
+                catch (Exception ex) when (ex is NpgsqlException or InvalidOperationException or TimeoutException)
+                {
+                }
+                DatabaseSession.Token = null;
+            }
+
             CurrentUser = new User();
             IsLoggedIn = false;
             CachedMaturityDays = CompostAdvisorService.DefaultMaturityDays;

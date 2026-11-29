@@ -8,6 +8,7 @@ namespace Composta.Services
         private const string UndefinedFunction = "42883";
         private const string UndefinedTable = "42P01";
         private const string InvalidPassword = "28P01";
+        private const string InvalidSession = "28000";
         private const string InvalidDatabase = "3D000";
         private const string UniqueViolation = "23505";
         private const string ForeignKeyViolation = "23503";
@@ -31,6 +32,8 @@ namespace Composta.Services
                         return "Skema database " + databaseInfo + " belum sesuai dengan versi aplikasi ini.\n\n"
                             + "Jalankan ulang src/CompostaUI/Database/composta_postgres.sql pada database tersebut "
                             + "(data lama akan diganti dengan data awal).";
+                    case InvalidSession:
+                        return postgres.MessageText;
                     case InvalidPassword:
                         return "Username atau password PostgreSQL salah.\n\n"
                             + "Periksa file composta-db.txt atau environment variable COMPOSTA_DB.";

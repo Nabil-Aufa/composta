@@ -94,7 +94,7 @@ namespace Composta.UITests
             Assert.Empty(AppData.CurrentUser.Batches);
             Assert.Equal(3, Db.Count("SELECT COUNT(*) FROM users"));
             Assert.Equal(0, Db.Count("SELECT COUNT(*) FROM users WHERE password_hash LIKE '%rahasia123%'"));
-            Assert.Equal(1, Db.Count("SELECT COUNT(*) FROM users WHERE email = 'gilbert@composta.id' AND password_hash LIKE 'pbkdf2-sha256$%'"));
+            Assert.Equal(1, Db.Count("SELECT COUNT(*) FROM users WHERE email = 'gilbert@composta.id' AND password_hash LIKE '$2a$10$%'"));
         }
 
         [SkippableFact]

@@ -50,7 +50,7 @@ namespace Composta.UITests
 
             UserRepository userRepo = new UserRepository(Db.Connstring);
             User user = new User("Timeline Tester", "timeline@composta.id");
-            userRepo.Add(user, "hash");
+            userRepo.Add(user, "rahasia123");
 
             CompostBatchRepository repo = new CompostBatchRepository(Db.Connstring);
             WasteCategoryRepository catRepo = new WasteCategoryRepository(Db.Connstring);
@@ -90,7 +90,7 @@ namespace Composta.UITests
 
             UserRepository userRepo = new UserRepository(Db.Connstring);
             User user = new User("Rounding Tester", "rounding@composta.id");
-            userRepo.Add(user, "hash");
+            userRepo.Add(user, "rahasia123");
 
             CompostBatchRepository repo = new CompostBatchRepository(Db.Connstring);
             CarbonCalculatorService calculator = new CarbonCalculatorService();
