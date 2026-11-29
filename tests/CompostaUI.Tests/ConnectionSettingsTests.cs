@@ -37,6 +37,17 @@ namespace Composta.UITests
             Assert.Contains("Host=localhost", AppData.ResolveConnstring(null, FilePath));
         }
 
+        [Fact]
+        public void WeatherKeyFile_IsReadWhenEnvironmentEmpty_AndMissingFileMeansNoKey()
+        {
+            string keyPath = Path.Combine(_directory, AppData.WeatherKeyFileName);
+            Assert.Null(AppData.ReadSetting(null, keyPath));
+
+            File.WriteAllText(keyPath, " abc123 \n");
+            Assert.Equal("abc123", AppData.ReadSetting("", keyPath));
+            Assert.Equal("dari-env", AppData.ReadSetting("dari-env", keyPath));
+        }
+
         public void Dispose()
         {
             Directory.Delete(_directory, true);

@@ -27,7 +27,9 @@ namespace Composta
             ScheduleRepository = new MaintenanceScheduleRepository(Connstring);
             BadgeRepository = new BadgeRepository(Connstring);
 
-            string? weatherKey = Environment.GetEnvironmentVariable("COMPOSTA_WEATHER_KEY");
+            string? weatherKey = ReadSetting(
+                Environment.GetEnvironmentVariable("COMPOSTA_WEATHER_KEY"),
+                Path.Combine(AppContext.BaseDirectory, WeatherKeyFileName));
             WeatherService = CreateWeatherService(weatherKey);
             CarbonCalculator = new CarbonCalculatorService();
             Advisor = new CompostAdvisorService(WeatherService);
@@ -38,26 +40,32 @@ namespace Composta
         }
 
         public const string ConnectionFileName = "composta-db.txt";
+        public const string WeatherKeyFileName = "composta-weather.txt";
 
         public static string Connstring { get; }
 
         public static string ResolveConnstring(string? environmentValue, string connectionFilePath)
+        {
+            return ReadSetting(environmentValue, connectionFilePath) ?? DefaultConnstring;
+        }
+
+        public static string? ReadSetting(string? environmentValue, string settingFilePath)
         {
             if (!string.IsNullOrWhiteSpace(environmentValue))
             {
                 return environmentValue.Trim();
             }
 
-            if (File.Exists(connectionFilePath))
+            if (File.Exists(settingFilePath))
             {
-                string fileValue = File.ReadAllText(connectionFilePath).Trim();
+                string fileValue = File.ReadAllText(settingFilePath).Trim();
                 if (fileValue.Length > 0)
                 {
                     return fileValue;
                 }
             }
 
-            return DefaultConnstring;
+            return null;
         }
 
         public static UserRepository UserRepository { get; }
