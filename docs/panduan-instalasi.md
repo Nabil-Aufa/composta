@@ -18,7 +18,8 @@ dan menghitung emisi CO2e yang berhasil dicegah.
   memblokir aplikasi, buka **System Settings → Privacy & Security → Open Anyway**, atau jalankan
   `xattr -dr com.apple.quarantine .` di folder tersebut.
 
-File `composta-db.txt` di dalam folder berisi alamat database online. Jangan dihapus atau dipindahkan.
+File `composta-db.txt` berisi alamat database online dan `composta-weather.txt` berisi API key cuaca. Biarkan
+keduanya di folder yang sama dengan aplikasi.
 
 ## 3. Akun demo
 | Email | Password | Isi |
@@ -29,11 +30,15 @@ File `composta-db.txt` di dalam folder berisi alamat database online. Jangan dih
 Akun baru bisa dibuat lewat **Daftar akun baru** (nama, email, password minimal 8 karakter). Password disimpan dalam
 bentuk hash bcrypt, tidak pernah disimpan sebagai teks biasa. Setelah 5 kali salah password, akun dikunci 15 menit.
 
-## 4. Mengaktifkan cuaca aktual (opsional)
-Tanpa API key aplikasi tetap berjalan memakai data cuaca simulasi yang diberi label "simulasi".
+## 4. Cuaca aktual
+Paket dari Releases sudah berisi API key OpenWeatherMap di file `composta-weather.txt`, jadi cuaca aktual langsung
+tampil tanpa pengaturan. Jika file tersebut dihapus, internet terputus, atau kuota API sedang penuh, aplikasi tetap
+berjalan memakai data cuaca simulasi yang diberi label "simulasi".
 
+Untuk memakai API key sendiri (gratis dari [OpenWeatherMap](https://openweathermap.org/api)), isi
+`composta-weather.txt` dengan key tersebut, atau atur variabel `COMPOSTA_WEATHER_KEY` yang lebih diutamakan:
 - Windows (Command Prompt): `setx COMPOSTA_WEATHER_KEY "api_key_anda"`, lalu buka ulang aplikasi.
-- macOS: `export COMPOSTA_WEATHER_KEY="api_key_anda"` sebelum `./Composta`, atau tambahkan ke `~/.zshrc`.
+- macOS: `export COMPOSTA_WEATHER_KEY="api_key_anda"` sebelum `./Composta`.
 
 API key baru dari OpenWeatherMap biasanya aktif beberapa menit sampai 2 jam setelah dibuat.
 
@@ -49,7 +54,8 @@ Skrip `setup-database.bat` / `setup-database.command` membantu membuat database 
 `composta_postgres.sql` mengembalikan data ke kondisi awal demo.
 
 Paket rilis dibuat dengan `COMPOSTA_APP_DB="<connection string>" scripts/build-release.sh`; connection string
-ditulis ke `composta-db.txt` dan tidak disimpan di repository. Connection string di paket memakai user database
+ditulis ke `composta-db.txt` dan tidak disimpan di repository. Jika `COMPOSTA_WEATHER_KEY` diatur saat build, key
+tersebut ditulis ke `composta-weather.txt`. Connection string di paket memakai user database
 `composta_app` yang hanya boleh menjalankan fungsi `st_*`, tidak bisa membaca tabel secara langsung, mengubah
 struktur, maupun menghapus tabel. Setiap fungsi juga mewajibkan token sesi dari `st_login`, sehingga data hanya bisa
 diakses oleh pemiliknya. User `postgres` hanya dipakai pengembang untuk memasang skema.

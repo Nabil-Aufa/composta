@@ -46,8 +46,8 @@ memerlukan .NET SDK maupun PostgreSQL karena data disimpan di database online (S
 
 | Sistem operasi | Isi paket |
 |---|---|
-| Windows | `Composta.exe`, `composta-db.txt`, `PANDUAN.md` |
-| macOS (Apple Silicon) | `Composta`, `composta-db.txt`, `PANDUAN.md` |
+| Windows | `Composta.exe`, `composta-db.txt`, `composta-weather.txt`, `PANDUAN.md` |
+| macOS (Apple Silicon) | `Composta`, `composta-db.txt`, `composta-weather.txt`, `PANDUAN.md` |
 
 1. Unduh dan ekstrak `Composta-Windows.zip` atau `Composta-macOS.zip` dari
    [Releases](https://github.com/Nabil-Aufa/composta/releases/latest).
