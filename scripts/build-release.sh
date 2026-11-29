@@ -12,13 +12,13 @@ publish() {
         -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none \
         -o "$OUT/$target"
     cp "$ROOT/docs/panduan-instalasi.md" "$OUT/$target/PANDUAN.md"
-    if [ -n "$COMPOSTA_CLOUD_DB" ]; then
-        printf '%s' "$COMPOSTA_CLOUD_DB" > "$OUT/$target/composta-db.txt"
+    if [ -n "$COMPOSTA_APP_DB" ]; then
+        printf '%s' "$COMPOSTA_APP_DB" > "$OUT/$target/composta-db.txt"
     fi
 }
 
-if [ -z "$COMPOSTA_CLOUD_DB" ]; then
-    echo "Peringatan: COMPOSTA_CLOUD_DB kosong, paket akan memakai database lokal."
+if [ -z "$COMPOSTA_APP_DB" ]; then
+    echo "Peringatan: COMPOSTA_APP_DB kosong, paket akan memakai database lokal."
 fi
 
 publish win-x64 Composta-Windows
