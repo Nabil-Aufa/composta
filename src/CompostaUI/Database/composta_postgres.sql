@@ -7,12 +7,15 @@ DROP FUNCTION IF EXISTS st_insert_schedule(VARCHAR, VARCHAR, VARCHAR, TIMESTAMP,
 DROP FUNCTION IF EXISTS st_complete_schedule(VARCHAR);
 DROP FUNCTION IF EXISTS st_delete_schedule(VARCHAR);
 DROP FUNCTION IF EXISTS st_insert_recommendation(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TIMESTAMP);
+DROP FUNCTION IF EXISTS st_insert_user(VARCHAR, VARCHAR, VARCHAR, TIMESTAMP);
+DROP FUNCTION IF EXISTS st_select_users();
 
 CREATE TABLE users (
     id          VARCHAR(36)  PRIMARY KEY,
     name        VARCHAR(100) NOT NULL,
-    email       VARCHAR(255) NOT NULL UNIQUE,
-    joined_at   TIMESTAMP    NOT NULL
+    email         VARCHAR(255) NOT NULL UNIQUE,
+    password_hash VARCHAR(200) NOT NULL,
+    joined_at     TIMESTAMP    NOT NULL
 );
 
 CREATE TABLE badges (
@@ -75,18 +78,6 @@ CREATE TABLE compost_recommendations (
     created_at  TIMESTAMP    NOT NULL
 );
 
-CREATE OR REPLACE FUNCTION st_select_users()
-    RETURNS TABLE (id VARCHAR, name VARCHAR, email VARCHAR, joined_at TIMESTAMP)
-    LANGUAGE plpgsql
-AS $$
-BEGIN
-    RETURN QUERY
-    SELECT u.id, u.name, u.email, u.joined_at
-    FROM users u
-    ORDER BY u.joined_at;
-END;
-$$;
-
 CREATE OR REPLACE FUNCTION st_select_user_by_id(_id VARCHAR)
     RETURNS TABLE (id VARCHAR, name VARCHAR, email VARCHAR, joined_at TIMESTAMP)
     LANGUAGE plpgsql
@@ -111,13 +102,28 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION st_insert_user(_id VARCHAR, _name VARCHAR, _email VARCHAR, _joined_at TIMESTAMP)
+CREATE OR REPLACE FUNCTION st_select_password_hash(_email VARCHAR)
+    RETURNS VARCHAR
+    LANGUAGE plpgsql
+AS $$
+DECLARE
+    _hash VARCHAR;
+BEGIN
+    SELECT u.password_hash INTO _hash
+    FROM users u
+    WHERE u.email = LOWER(TRIM(_email));
+    RETURN _hash;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION st_insert_user(_id VARCHAR, _name VARCHAR, _email VARCHAR, _password_hash VARCHAR,
+                                          _joined_at TIMESTAMP)
     RETURNS INTEGER
     LANGUAGE plpgsql
 AS $$
 BEGIN
-    INSERT INTO users (id, name, email, joined_at)
-    VALUES (_id, _name, LOWER(TRIM(_email)), _joined_at);
+    INSERT INTO users (id, name, email, password_hash, joined_at)
+    VALUES (_id, _name, LOWER(TRIM(_email)), _password_hash, _joined_at);
     RETURN 1;
 END;
 $$;
@@ -412,9 +418,13 @@ BEGIN
 END;
 $$;
 
-INSERT INTO users (id, name, email, joined_at) VALUES
-    ('3f1c2a9e-5b7d-4c1e-9a2f-000000000001', 'Nabil Aufa Danaputra', 'nabil@composta.id', NOW() - INTERVAL '90 days'),
-    ('3f1c2a9e-5b7d-4c1e-9a2f-000000000002', 'Pengguna Demo', 'demo@composta.id', NOW() - INTERVAL '30 days');
+INSERT INTO users (id, name, email, password_hash, joined_at) VALUES
+    ('3f1c2a9e-5b7d-4c1e-9a2f-000000000001', 'Nabil Aufa Danaputra', 'nabil@composta.id',
+     'pbkdf2-sha256$100000$3+H9x1Fp7StW7an042YnuA==$Kw6CjKxYI/pTohz/5knGUT2SNlZWniRLjDkZChB2poA=',
+     NOW() - INTERVAL '90 days'),
+    ('3f1c2a9e-5b7d-4c1e-9a2f-000000000002', 'Pengguna Demo', 'demo@composta.id',
+     'pbkdf2-sha256$100000$SOk87zMNQTcGyWH/OL572Q==$b82W3DNtjp/qrGj+oy1OiagLMq0nFImzXgNawYAso5s=',
+     NOW() - INTERVAL '30 days');
 
 INSERT INTO waste_categories (id, name, co2e_factor_per_kg, is_compostable) VALUES
     ('7a2e4b10-1c3d-4e5f-8a9b-000000000001', 'Sisa Sayur & Buah',      0.419, TRUE),
@@ -488,3 +498,12 @@ INSERT INTO user_badges (user_id, badge_id, earned_at) VALUES
     ('3f1c2a9e-5b7d-4c1e-9a2f-000000000001', '9e1b3d5f-2a4c-4e6f-8a0b-000000000003', NOW() - INTERVAL '40 days'),
     ('3f1c2a9e-5b7d-4c1e-9a2f-000000000001', '9e1b3d5f-2a4c-4e6f-8a0b-000000000004', NOW() - INTERVAL '8 days'),
     ('3f1c2a9e-5b7d-4c1e-9a2f-000000000002', '9e1b3d5f-2a4c-4e6f-8a0b-000000000001', NOW() - INTERVAL '5 days');
+
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE badges ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_badges ENABLE ROW LEVEL SECURITY;
+ALTER TABLE compost_batches ENABLE ROW LEVEL SECURITY;
+ALTER TABLE waste_categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE waste_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE maintenance_schedules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE compost_recommendations ENABLE ROW LEVEL SECURITY;
